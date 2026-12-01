@@ -1,48 +1,47 @@
-"""Agent harness 核心：受限工具循环（tool calling loop）。
+"""Agent harness 核心：受限工具循环（Agent Loop）。
 
-循环协议（OpenAI tool_calls）：
-  system(职责+不编造纪律) -> user(TP 上下文) -> [assistant(tool_calls) -> tool(结果)]*
-  -> submit_case(合法) -> 结束
+对标业界的 Agent Loop（面试口径）：
+  system(Skill.instructions) -> user(任务上下文) -> [assistant(tool_calls) -> tool(结果)]*
+  -> terminal 工具（唯一结束通道）合法 -> 结束。
+  每轮前过上下文折叠；每次工具调用前过 PermissionPolicy；每次调用进 trace。
+
 异常路径全部收敛，不炸循环：
-  - 纯文本回复（没调工具）-> nudge 一次，引导走 submit_case；
-  - submit 内容不合法 -> [REJECTED] 打回，模型可重写；
+  - 纯文本回复（没调工具）-> nudge，引导走 terminal 工具；
+  - 权限拒绝 -> [DENIED] 喂回模型 + 留痕（拒绝也是审计事件）；
+  - terminal 载荷不合法 -> [REJECTED] 打回，模型可重写；
   - 轮次耗尽 -> status=failed（宁可失败，不可编造）。
-每轮的调用与结果摘要进 trace——审计留痕是企业标准，也是面试叙事的证据链。
 """
 from __future__ import annotations
 
 import json
 
-from .tools import TOOL_SCHEMAS
-
-SYSTEM_PROMPT = (
-    "你是电商系统的测试用例生成 Agent。任务：为给定的测试点（TP）写出业务级测试步骤"
-    "（Given/When/Then 的素材，不含 Given/Then，只填 preconditions/steps/expected_results）。\n"
-    "纪律：\n"
-    "1. 写步骤前必须先 lookup_interfaces 查真实接口契约，steps 里引用的接口必须来自查询结果，禁止编造路径；\n"
-    "2. 需要对齐粒度/风格时可 search_examples 查参照用例；\n"
-    "3. 完成后用 submit_case 提交，它是唯一的结束方式；\n"
-    "4. expected_results 必须是单一可断言的结果；steps 1~10 条，每条是一个具体操作。"
-)
+from .permissions import PermissionPolicy
+from .registry import ToolRegistry
+from .session import Session
+from .skills import VALIDATORS, Skill
 
 MAX_TURNS_DEFAULT = 6
 _RESULT_CUT = 2000       # 喂回模型的工具结果上限
+_CTX_TRIGGER = 40        # 消息数超过此值触发上下文折叠
+_CTX_KEEP = 16           # 折叠时保留最近的消息条数
 
 
-def _validate_submit(payload: dict) -> str | None:
-    """校验 submit_case 载荷，返回错误原因或 None。"""
-    pre = payload.get("preconditions")
-    steps = payload.get("steps")
-    exp = payload.get("expected_results")
-    if not isinstance(pre, str) or not pre.strip():
-        return "preconditions 不能为空"
-    if not isinstance(steps, list) or not (1 <= len(steps) <= 10):
-        return "steps 必须是 1~10 条"
-    if not all(isinstance(s, str) and s.strip() for s in steps):
-        return "steps 每条必须是非空字符串"
-    if not isinstance(exp, str) or not exp.strip():
-        return "expected_results 不能为空"
-    return None
+def _compact_context(messages: list[dict]) -> list[dict]:
+    """上下文折叠：历史 tool 结果替换为占位文本（确定性操作，不做模型摘要）。
+
+    只替换 content，不增删消息——assistant(tool_calls) 与 tool(tool_call_id)
+    的配对关系原样保留，协议合法；审计事实以 trace 为准，不因折叠丢失。
+    """
+    if len(messages) <= _CTX_TRIGGER:
+        return messages
+    cut = len(messages) - _CTX_KEEP
+    out = [messages[0]]                       # system 保留
+    for m in messages[1:cut]:
+        if m.get("role") == "tool":
+            out.append({**m, "content": "[compacted] 历史工具结果已折叠（审计以 trace 为准）"})
+        else:
+            out.append(m)
+    return out + messages[cut:]
 
 
 def build_user_context(tp: dict, ac_text: str, rule_texts: list[str]) -> str:
@@ -59,19 +58,42 @@ def build_user_context(tp: dict, ac_text: str, rule_texts: list[str]) -> str:
 
 
 def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
-                   toolbox, client, max_turns: int = MAX_TURNS_DEFAULT) -> dict:
-    """跑一个 TP 的生成循环。返回审计记录 dict（含 status/trace/usage）。"""
-    messages: list[dict] = [
-        {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "user", "content": build_user_context(tp, ac_text, rule_texts)},
-    ]
-    trace: list[dict] = []
-    usage = {"prompt_tokens": 0, "completion_tokens": 0}
+                   registry: ToolRegistry, client,
+                   skill: Skill,
+                   permission: PermissionPolicy | None = None,
+                   session: Session | None = None,
+                   max_turns: int = MAX_TURNS_DEFAULT) -> dict:
+    """跑一个 TP 的生成循环。返回审计记录 dict（含 status/trace/usage）。
+
+    session 传入时：消息/trace/usage 直接挂在 session 上（增量更新），
+    调用方可在循环中途/结束后原子落盘，实现断点恢复与审计归档。
+    """
+    if permission is None:
+        permission = PermissionPolicy(allow=set(skill.tools) or None)
+    validator = VALIDATORS[skill.output_validator]
+
+    if session is not None:
+        messages = session.messages          # 消息队列归属会话：增量写入，落盘才有完整现场
+        if not messages:
+            messages.extend([
+                {"role": "system", "content": skill.instructions},
+                {"role": "user", "content": build_user_context(tp, ac_text, rule_texts)},
+            ])
+    else:
+        messages = [
+            {"role": "system", "content": skill.instructions},
+            {"role": "user", "content": build_user_context(tp, ac_text, rule_texts)},
+        ]
+    trace = session.trace if session is not None else []
+    usage = session.usage if session is not None else {"prompt_tokens": 0,
+                                                       "completion_tokens": 0}
 
     for turn in range(1, max_turns + 1):
-        msg = client.chat(messages, TOOL_SCHEMAS)
+        messages = _compact_context(messages)
+        msg = client.chat(messages, registry.schemas())
+        usage_delta = msg.get("_usage") or {}
         for k in usage:
-            usage[k] += (msg.get("_usage") or {}).get(k, 0)
+            usage[k] += usage_delta.get(k, 0)
 
         # assistant 消息进队列（摘掉 _model/_usage 审计字段）
         messages.append({
@@ -83,7 +105,8 @@ def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
         tool_calls = msg.get("tool_calls") or []
         if not tool_calls:
             # 没调工具：nudge 一次，不把纯文本当结论（防幻觉定稿）
-            trace.append({"tool": "(no tool)", "args": "", "result": (msg.get("content") or "")[:200]})
+            trace.append({"tool": "(no tool)", "args": "",
+                          "result": (msg.get("content") or "")[:200]})
             messages.append({"role": "user",
                              "content": "请改用 submit_case 工具提交，它是唯一的结束方式。"})
             continue
@@ -91,23 +114,36 @@ def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
         for tc in tool_calls:
             name = tc.get("function", {}).get("name", "")
             raw_args = tc.get("function", {}).get("arguments", "{}")
-            result_text = toolbox.dispatch(name, raw_args)
 
-            if name != "submit_case":
+            # 权限闸门：未授权不执行，[DENIED] 喂回模型并留痕
+            deny_reason = permission.check(name)
+            if deny_reason:
+                result_text = f"[DENIED] {deny_reason}"
                 trace.append({"tool": name, "args": raw_args[:200], "result": result_text[:200]})
                 messages.append({"role": "tool", "tool_call_id": tc.get("id", ""),
                                  "content": result_text[:_RESULT_CUT]})
                 continue
 
+            result_text = registry.dispatch(name, raw_args)
+
+            if name != skill.terminal_tool:
+                trace.append({"tool": name, "args": raw_args[:200], "result": result_text[:200]})
+                messages.append({"role": "tool", "tool_call_id": tc.get("id", ""),
+                                 "content": result_text[:_RESULT_CUT]})
+                continue
+
+            # terminal 工具：校验结论必须进 trace（审计留痕不打折），打回原因同时喂回模型
             try:
                 payload = json.loads(result_text)
             except json.JSONDecodeError:
                 payload = None
-            if not isinstance(payload, dict) or (err := _validate_submit(payload)):
-                reason = err or "submit 载荷不是合法 JSON 对象"
-                trace.append({"tool": name, "args": raw_args[:200], "result": f"[REJECTED] {reason}"})
+            err = None if isinstance(payload, dict) else "submit 载荷不是合法 JSON 对象"
+            if err is None:
+                err = validator(payload)
+            if err:
+                trace.append({"tool": name, "args": raw_args[:200], "result": f"[REJECTED] {err}"})
                 messages.append({"role": "tool", "tool_call_id": tc.get("id", ""),
-                                 "content": f"[REJECTED] {reason}（请修正后重新提交）"})
+                                 "content": f"[REJECTED] {err}（请修正后重新提交）"})
                 continue
 
             trace.append({"tool": name, "args": raw_args[:200], "result": "accepted"})
@@ -120,6 +156,7 @@ def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
                 "notes": str(payload.get("notes", "")).strip(),
                 "trace": trace,
                 "usage": usage,
+                "session_id": session.id if session is not None else None,
             }
 
     return {
@@ -128,4 +165,5 @@ def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
         "turns": max_turns,
         "trace": trace,
         "usage": usage,
+        "session_id": session.id if session is not None else None,
     }

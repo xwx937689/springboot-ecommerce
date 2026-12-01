@@ -1,6 +1,7 @@
 """Agent harness 循环单测：用脚本化 FakeClient 走完所有分支——不花一分钱 token。
 
-覆盖：正常闭环 / 纯文本 nudge / submit 被打回重写 / 轮次耗尽 failed / usage 审计。
+覆盖：正常闭环 / 纯文本 nudge / submit 被打回重写 / 轮次耗尽 failed / usage 审计 /
+权限拒绝 / 上下文折叠 / Session 集成。
 """
 import json
 import sys
@@ -8,8 +9,11 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from agent.permissions import PermissionPolicy
 from agent.runner import run_case_agent, build_user_context
-from agent.tools import ToolBox
+from agent.session import Session
+from agent.skills import load_skill
+from agent.tools import build_registry
 
 
 def _tc(call_id: str, name: str, **args) -> dict:
@@ -44,11 +48,18 @@ _VALID = {"preconditions": "购物车中已有商品且已登录",
           "expected_results": "仅生成一笔订单", "notes": "防重提交校验"}
 
 
-def _box() -> ToolBox:
+def _harness() -> tuple:
     eps = {"services": [{"service": "order-service", "endpoints": [
         {"service": "order-service", "tag": "order-controller", "method": "POST",
          "path": "/api/orders", "auth": "jwt", "summary": "下单", "request_body": None}]}]}
-    return ToolBox({}, eps, [])
+    return build_registry({}, eps, []), load_skill("testcase-generation")
+
+
+def _run(client, max_turns=6, permission=None, session=None):
+    reg, sk = _harness()
+    return run_case_agent(_TP, "重复提交应只生成一笔", ["订单不能重复提交"],
+                          reg, client, sk, permission=permission,
+                          session=session, max_turns=max_turns)
 
 
 # ---------- 正常闭环 ----------
@@ -58,15 +69,14 @@ def test_happy_path_lookup_then_submit():
         _reply(tool_calls=[_tc("c1", "lookup_interfaces", keyword="订单")]),
         _reply(tool_calls=[_tc("c2", "submit_case", **_VALID)]),
     ])
-    result = run_case_agent(_TP, "重复提交应只生成一笔", ["订单不能重复提交"], _box(), client)
+    result = _run(client)
     assert result["status"] == "filled"
     assert result["steps"] == _VALID["steps"]
     assert result["turns"] == 2
     assert [t["tool"] for t in result["trace"]] == ["lookup_interfaces", "submit_case"]
-    # usage 审计：两轮 10+10 / 5+5
     assert result["usage"] == {"prompt_tokens": 20, "completion_tokens": 10}
-    # tool 结果确实以 role=tool 喂回过模型
     assert any(m.get("role") == "tool" for batch in client.seen for m in batch)
+
 
 # ---------- 纯文本回复 -> nudge ----------
 
@@ -75,11 +85,11 @@ def test_plain_text_gets_nudged_then_submit():
         _reply(content="我觉得可以提交了"),
         _reply(tool_calls=[_tc("c2", "submit_case", **_VALID)]),
     ])
-    result = run_case_agent(_TP, "", [], _box(), client)
+    result = _run(client)
     assert result["status"] == "filled"
-    # nudge 消息确实发出了
     assert any(m.get("role") == "user" and "唯一的结束方式" in m.get("content", "")
                for batch in client.seen for m in batch)
+
 
 # ---------- submit 不合法 -> 打回重写 ----------
 
@@ -89,22 +99,23 @@ def test_invalid_submit_rejected_then_retry():
         _reply(tool_calls=[_tc("c1", "submit_case", **invalid)]),
         _reply(tool_calls=[_tc("c2", "submit_case", **_VALID)]),
     ])
-    result = run_case_agent(_TP, "", [], _box(), client)
+    result = _run(client)
     assert result["status"] == "filled"
-    # [REJECTED] 打回消息进了模型的消息队列
     assert any(m.get("role") == "tool" and "[REJECTED]" in m.get("content", "")
                for batch in client.seen for m in batch)
     assert any("steps 必须是 1~10 条" in t["result"] for t in result["trace"])
+
 
 # ---------- 轮次耗尽 -> failed（宁可失败，不可编造） ----------
 
 def test_max_turns_exhausted_fails():
     stalling = _reply(tool_calls=[_tc("c1", "lookup_interfaces", keyword="订单")])
     client = FakeClient([stalling] * 3)
-    result = run_case_agent(_TP, "", [], _box(), client, max_turns=3)
+    result = _run(client, max_turns=3)
     assert result["status"] == "failed"
     assert "max_turns" in result["reason"]
     assert client.calls == 3
+
 
 # ---------- 上下文组装 ----------
 
@@ -112,6 +123,70 @@ def test_build_user_context_contains_tp_and_rules():
     text = build_user_context(_TP, "重复提交应只生成一笔", ["订单不能重复提交"])
     assert "TP-232" in text and "重复提交应只生成一笔" in text and "订单不能重复提交" in text
 
+
 def test_build_user_context_empty_ac_fallback():
-    text = build_user_context(_TP, "", [])
-    assert "（无，依据关联规则）" in text
+    assert "（无，依据关联规则）" in build_user_context(_TP, "", [])
+
+
+# ---------- 权限拒绝：未授权调用不执行，[DENIED] 留痕 ----------
+
+def test_permission_denied_tool_not_executed():
+    stall = _reply(tool_calls=[_tc("c9", "lookup_interfaces", keyword="订单")])
+    client = FakeClient([
+        _reply(tool_calls=[_tc("c1", "lookup_interfaces", keyword="订单")]),
+        _reply(tool_calls=[_tc("c2", "submit_case", **_VALID)]),
+        stall, stall, stall, stall,               # 打回后剩余轮次继续挣扎，直至耗尽
+    ])
+    result = _run(client, permission=PermissionPolicy(allow={"lookup_interfaces"}))
+    assert result["status"] == "failed"                  # terminal 被拒 → 走不到结束
+    assert any(t["result"].startswith("[DENIED]") and t["tool"] == "submit_case"
+               for t in result["trace"])
+    assert any(m.get("role") == "tool" and "[DENIED]" in m.get("content", "")
+               for batch in client.seen for m in batch)   # 拒绝原因喂回了模型
+
+
+# ---------- 上下文折叠：历史 tool 结果被替换，配对关系保留 ----------
+
+def test_compaction_folds_old_tool_results():
+    stalling = _reply(tool_calls=[_tc("c1", "lookup_interfaces", keyword="订单")])
+    client = FakeClient([stalling] * 25)
+    result = _run(client, max_turns=25)
+    assert result["status"] == "failed"
+    # 后期请求里出现了折叠占位（_CTX_TRIGGER=40：每轮 +2 条消息，约 20 轮后触发）
+    assert any(any(m.get("role") == "tool" and "[compacted]" in m.get("content", "")
+                   for m in batch) for batch in client.seen[-5:])
+    # 折叠不打折审计：trace 依然是全量 25 条
+    assert len(result["trace"]) == 25
+
+
+# ---------- Session 集成：消息/trace/usage 挂在会话上，可落盘恢复 ----------
+
+def test_session_records_and_persists(tmp_path):
+    client = FakeClient([
+        _reply(tool_calls=[_tc("c1", "lookup_interfaces", keyword="订单")]),
+        _reply(tool_calls=[_tc("c2", "submit_case", **_VALID)]),
+    ])
+    reg, sk = _harness()
+    sess = Session(skill=sk.name, session_id="TC-001-20261201-000000")
+    result = run_case_agent(_TP, "重复提交应只生成一笔", ["订单不能重复提交"],
+                            reg, client, sk, session=sess)
+    assert result["session_id"] == "TC-001-20261201-000000"
+    assert sess.usage["prompt_tokens"] == 20             # usage 挂在会话上累计
+    assert sess.trace and sess.messages                  # 审计与消息都在会话里
+    path = tmp_path / "s.json"
+    sess.save(path)
+    reloaded = Session.load(path)
+    assert reloaded.trace == sess.trace and reloaded.messages == sess.messages
+
+
+def test_session_resume_continues_loop(tmp_path):
+    # 恢复：预置一个只含 system 的消息队列 -> 循环不再重复注入 system+任务上下文
+    sess = Session(skill="testcase-generation", session_id="resume-1")
+    sess.messages = [{"role": "system", "content": "已有系统提示"}]
+    client = FakeClient([
+        _reply(tool_calls=[_tc("c1", "submit_case", **_VALID)]),
+    ])
+    reg, sk = _harness()
+    result = run_case_agent(_TP, "", [], reg, client, sk, session=sess)
+    assert result["status"] == "filled"
+    assert client.seen[0][0]["content"] == "已有系统提示"   # 没有重新注入 system

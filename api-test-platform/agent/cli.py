@@ -24,8 +24,11 @@ from pathlib import Path
 from generator.config import LLMSettings
 from generator.llm import make_client
 
+from .permissions import PermissionPolicy
 from .runner import run_case_agent
-from .tools import ToolBox
+from .session import Session
+from .skills import load_skill
+from .tools import build_registry
 
 
 def _gherkin(tp: dict, payload: dict) -> str:
@@ -63,6 +66,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--endpoints", default=str(root / "artifacts" / "endpoints.json"))
     ap.add_argument("--out", default=str(root / "artifacts" / "agent-cases.json"))
     ap.add_argument("--limit", type=int, default=5, help="本轮最多处理多少条缺失用例")
+    ap.add_argument("--skill", default="testcase-generation",
+                    help=f"要装配的 Skill（可用: {'/'.join(['testcase-generation'])}）")
+    ap.add_argument("--sessions-dir", default=str(root / "artifacts" / "sessions"),
+                    help="Session 审计落盘目录（每条用例一个会话文件）")
     args = ap.parse_args(argv)
 
     cases_doc = _load(Path(args.cases), "req-cases")
@@ -85,7 +92,16 @@ def main(argv: list[str] | None = None) -> int:
     rule_by_id = {r["id"]: r for r in product.get("rules", [])}
     examples = [{"title": c.get("title", ""), "gherkin": c["gherkin"]}
                 for c in cases_doc.get("cases", []) if c.get("gherkin")]
-    toolbox = ToolBox(product, endpoints, examples)
+
+    # harness 装配：Skill（职责+授权清单） -> ToolRegistry（工具实现） -> Permission（白名单）
+    skill = load_skill(args.skill)
+    registry = build_registry(product, endpoints, examples, skill_name=skill.name)
+    permission = PermissionPolicy(allow=set(skill.tools))
+    unauthorized = [t for t in registry.names() if t not in set(skill.tools)]
+    if unauthorized:
+        print(f"[WARN] Skill 未授权但已注册的工具（将被拒绝执行）: {unauthorized}")
+
+    sessions_dir = Path(args.sessions_dir)
 
     batch = pending[: max(args.limit, 0)]
     if not batch:
@@ -100,7 +116,13 @@ def main(argv: list[str] | None = None) -> int:
         tp = tp_by_id.get(case.get("tp_id"), {})
         ac = ac_by_id.get(case.get("ac_id"), {})
         rule_texts = [rule_by_id[r]["text"] for r in case.get("rule_ids", []) if r in rule_by_id]
-        result = run_case_agent(tp, ac.get("text", ""), rule_texts, toolbox, client)
+        # 每条用例一个 Session：消息/trace/usage 挂在会话上，结束后原子落盘（审计+可恢复）
+        session = Session(skill=skill.name,
+                          session_id=f"{case['id']}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}")
+        result = run_case_agent(tp, ac.get("text", ""), rule_texts,
+                                registry, client, skill, permission=permission,
+                                session=session)
+        session.save(sessions_dir / f"{session.id}.json")
         for k in usage_total:
             usage_total[k] += result["usage"][k]
         record = {"case_id": case["id"], "tp_id": case.get("tp_id", ""), "title": case.get("title", ""),
@@ -115,6 +137,7 @@ def main(argv: list[str] | None = None) -> int:
 
     out_doc = {
         "schema_version": "1.0",
+        "skill": skill.name,
         "source_cases_sha": cases_doc.get("product_sha256", ""),
         "agent_model": settings.model or settings.provider,
         "completed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
