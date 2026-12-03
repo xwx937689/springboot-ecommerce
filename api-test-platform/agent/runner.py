@@ -95,12 +95,12 @@ def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
         for k in usage:
             usage[k] += usage_delta.get(k, 0)
 
-        # assistant 消息进队列（摘掉 _model/_usage 审计字段）
-        messages.append({
-            "role": "assistant",
-            "content": msg.get("content", ""),
-            "tool_calls": msg.get("tool_calls") or [],
-        })
+        # assistant 消息进队列（摘掉 _model/_usage 审计字段）。
+        # 协议约束：tool_calls 空数组非法（DeepSeek/OpenAI 均 400），非空才带此键
+        assistant_msg: dict = {"role": "assistant", "content": msg.get("content", "")}
+        if msg.get("tool_calls"):
+            assistant_msg["tool_calls"] = msg["tool_calls"]
+        messages.append(assistant_msg)
 
         tool_calls = msg.get("tool_calls") or []
         if not tool_calls:

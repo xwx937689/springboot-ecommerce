@@ -91,6 +91,20 @@ def test_plain_text_gets_nudged_then_submit():
                for batch in client.seen for m in batch)
 
 
+def test_plain_text_reply_has_no_empty_tool_calls_key():
+    # 协议回归（实弹抓到）：assistant 消息带空 tool_calls 数组会被网关 400 拒绝——
+    # 纯文本轮次的 assistant 消息必须不含 tool_calls 键，而不是空数组
+    client = FakeClient([
+        _reply(content="我觉得可以提交了"),
+        _reply(tool_calls=[_tc("c2", "submit_case", **_VALID)]),
+    ])
+    _run(client)
+    for batch in client.seen:
+        for m in batch:
+            if m.get("role") == "assistant":
+                assert "tool_calls" not in m or m["tool_calls"]
+
+
 # ---------- submit 不合法 -> 打回重写 ----------
 
 def test_invalid_submit_rejected_then_retry():
