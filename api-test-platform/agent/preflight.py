@@ -1,0 +1,85 @@
+"""廉价预检路由器——meta TP 根治：语义域分类替代关键词打地鼠。
+
+背景（2026-12-06 数据侦查结论）：
+  - 词表过滤到 112/581 后收益递减（TP-020"价值链/痛点/亮点"类特征词千变万化）；
+  - 模块级路由被数据否证：M024 等模块混有真 API TP（体检单盖章校验）与文档检查 TP，
+    按模块一刀切会误杀。
+本模块 = 路由器模式：廉价分类器（~0.3k token/条）挡在昂贵执行器（~14k token/条）前面，
+进 Agent 循环之前做语义域判定。
+
+纪律：
+  - 解析失败/调用异常 -> 默认 api 放行（宁可进队列白跑，不可误杀真 TP）——宁漏勿误；
+  - 判定带 reason 落盘缓存（原子写，可审计可复用），二次运行零成本增量；
+  - 只有 doc_spec/data_layer 判定参与过滤，api 永不过滤。
+"""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+DOMAINS = ("api", "doc_spec", "data_layer")
+FILTERABLE = {"doc_spec", "data_layer"}   # 只有这两类参与队列过滤
+
+PROMPT_SYSTEM = (
+    "你是需求测试点的适用域分类器。给定测试点，判断其验证对象属于：\n"
+    "api=系统行为（可映射到 HTTP 接口的请求/响应验证）；\n"
+    "doc_spec=检查需求文档自身（章节内容/清单/矩阵/术语/表格条目是否齐备）；\n"
+    "data_layer=后端数据加工一致性（无直接接口出口）。\n"
+    '只输出一个 JSON 对象，格式：{"domain": "api|doc_spec|data_layer", "reason": "一句话依据"}'
+)
+
+
+def _parse_verdict(raw: str) -> dict | None:
+    """从回复中提取首个 JSON 对象；domain 非法视为解析失败（返回 None）。"""
+    start, end = raw.find("{"), raw.rfind("}")
+    if start < 0 or end <= start:
+        return None
+    try:
+        obj = json.loads(raw[start:end + 1])
+    except json.JSONDecodeError:
+        return None
+    if obj.get("domain") not in DOMAINS:
+        return None
+    obj["reason"] = str(obj.get("reason", ""))[:200]
+    return obj
+
+
+def classify(tps: list[dict], client, cache_path: Path,
+             limit: int | None = None) -> dict:
+    """对未分类的 TP 逐条做预检，结果并入缓存并原子落盘。返回 {tp_id: verdict}。
+
+    已在缓存中的 TP 直接复用（零成本）；limit 控制单次实弹预算。
+    任何异常/不可解析 -> 该 TP 记 api 放行（宁漏勿误，且失败原因入档可审计）。
+    """
+    cache: dict = {}
+    if cache_path.exists():
+        try:
+            cache = json.loads(cache_path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            cache = {}                      # 缓存损坏则重建，不炸主流程
+
+    todo = [t for t in tps if t["id"] not in cache]
+    if limit is not None:
+        todo = todo[:max(limit, 0)]
+
+    for t in todo:
+        user = f"测试点 {t.get('id', '?')}（{t.get('kind', '?')}）：{t.get('title', '')}"
+        verdict = None
+        try:
+            reply = client.complete(PROMPT_SYSTEM, user)
+            verdict = _parse_verdict(reply.text)
+        except Exception:
+            verdict = None
+        if verdict is None:
+            cache[t["id"]] = {"domain": "api",
+                              "reason": "预检失败或不可解析，默认放行（宁漏勿误）"}
+        else:
+            cache[t["id"]] = verdict
+
+    if todo:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = Path(str(cache_path) + ".tmp")
+        tmp.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, cache_path)
+    return cache

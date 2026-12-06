@@ -43,17 +43,22 @@ def _gherkin(tp: dict, payload: dict) -> str:
     return "\n".join(lines)
 
 
-def filter_api_queue(pending: list[dict], tp_by_id: dict) -> tuple[list[dict], dict]:
+def filter_api_queue(pending: list[dict], tp_by_id: dict,
+                     verdicts: dict | None = None) -> tuple[list[dict], dict]:
     """域路由过滤：非 api 域（doc_spec/data_layer）的 TP 不进用例生成队列。
 
+    域判定优先级：产物 domain 字段 > 预检语义分类（preflight，带 reason 可审计）
+    > 标题词表现判（testpoints._classify_domain，单一事实源）。
     依据：实弹复盘 TC-001——meta TP 盲搜 19 次接口后按纪律 failed，烧 ~10.9k
-    tokens 纯浪费；doc_spec 类本质是文档质量检查，不是接口测试。判定复用
-    testpoints._classify_domain（单一事实源，与打标同规则），产物未打标时现判。
+    tokens 纯浪费；doc_spec 类本质是文档质量检查，不是接口测试。
     """
+    verdicts = verdicts or {}
     kept, skipped = [], {"doc_spec": 0, "data_layer": 0}
     for c in pending:
         tp = tp_by_id.get(c.get("tp_id"), {})
-        domain = tp.get("domain") or _classify_domain(tp.get("title", ""))
+        v = verdicts.get(c.get("tp_id")) or {}
+        domain = (tp.get("domain") or v.get("domain")
+                  or _classify_domain(tp.get("title", "")))
         if domain == "api":
             kept.append(c)
         elif domain in skipped:
@@ -91,6 +96,12 @@ def main(argv: list[str] | None = None) -> int:
                     help=f"要装配的 Skill（可用: {'/'.join(['testcase-generation'])}）")
     ap.add_argument("--sessions-dir", default=str(root / "artifacts" / "sessions"),
                     help="Session 审计落盘目录（每条用例一个会话文件）")
+    ap.add_argument("--preflight", action="store_true",
+                    help="进队列前用廉价 LLM 语义预检域分类（路由器模式：0.3k/条 挡在 14k/条循环前）")
+    ap.add_argument("--preflight-limit", type=int, default=None,
+                    help="单次预检最多处理多少条未分类 TP（控实弹预算，结果缓存增量续跑）")
+    ap.add_argument("--preflight-cache", default=str(root / "artifacts" / "tp-domains.json"),
+                    help="预检判定缓存（含 reason，可审计）")
     args = ap.parse_args(argv)
 
     cases_doc = _load(Path(args.cases), "req-cases")
@@ -125,7 +136,14 @@ def main(argv: list[str] | None = None) -> int:
     sessions_dir = Path(args.sessions_dir)
 
     # 域路由：doc_spec/data_layer 不进队列（省 token + 防必失败实弹）
-    pending, skipped_by_domain = filter_api_queue(pending, tp_by_id)
+    verdicts: dict = {}
+    if args.preflight:
+        from .preflight import classify as preflight_classify
+        verdicts = preflight_classify(list(tp_by_id.values()), client,
+                                      Path(args.preflight_cache), args.preflight_limit)
+        n_judged = sum(1 for v in verdicts.values() if "预检失败" not in v.get("reason", ""))
+        print(f"[PREFLIGHT] 已判定 {n_judged}/{len(tp_by_id)} 条（缓存 -> {args.preflight_cache}）")
+    pending, skipped_by_domain = filter_api_queue(pending, tp_by_id, verdicts)
     total_skipped = sum(skipped_by_domain.values())
     if total_skipped:
         print(f"[FILTER] 非 api 域 TP 跳过 {total_skipped} 条"
