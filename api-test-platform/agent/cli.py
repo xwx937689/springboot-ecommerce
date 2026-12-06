@@ -23,12 +23,13 @@ from pathlib import Path
 
 from generator.config import LLMSettings
 from generator.llm import make_client
+from requirements.testpoints import _classify_domain
 
 from .permissions import PermissionPolicy
 from .runner import run_case_agent
 from .session import Session
 from .skills import load_skill
-from .tools import build_registry
+from .tools import build_registry, flat_endpoints, prescreen_endpoints
 
 
 def _gherkin(tp: dict, payload: dict) -> str:
@@ -40,6 +41,26 @@ def _gherkin(tp: dict, payload: dict) -> str:
         lines.append("    " + ("When " if i == 0 else "And ") + step)
     lines.append(f"    Then {payload['expected_results']}")
     return "\n".join(lines)
+
+
+def filter_api_queue(pending: list[dict], tp_by_id: dict) -> tuple[list[dict], dict]:
+    """域路由过滤：非 api 域（doc_spec/data_layer）的 TP 不进用例生成队列。
+
+    依据：实弹复盘 TC-001——meta TP 盲搜 19 次接口后按纪律 failed，烧 ~10.9k
+    tokens 纯浪费；doc_spec 类本质是文档质量检查，不是接口测试。判定复用
+    testpoints._classify_domain（单一事实源，与打标同规则），产物未打标时现判。
+    """
+    kept, skipped = [], {"doc_spec": 0, "data_layer": 0}
+    for c in pending:
+        tp = tp_by_id.get(c.get("tp_id"), {})
+        domain = tp.get("domain") or _classify_domain(tp.get("title", ""))
+        if domain == "api":
+            kept.append(c)
+        elif domain in skipped:
+            skipped[domain] += 1
+        else:
+            skipped["doc_spec"] += 1        # 未知域兜底按文档类处理
+    return kept, skipped
 
 
 def _load(path: Path, label: str) -> dict:
@@ -103,11 +124,20 @@ def main(argv: list[str] | None = None) -> int:
 
     sessions_dir = Path(args.sessions_dir)
 
+    # 域路由：doc_spec/data_layer 不进队列（省 token + 防必失败实弹）
+    pending, skipped_by_domain = filter_api_queue(pending, tp_by_id)
+    total_skipped = sum(skipped_by_domain.values())
+    if total_skipped:
+        print(f"[FILTER] 非 api 域 TP 跳过 {total_skipped} 条"
+              f"（doc_spec={skipped_by_domain['doc_spec']}, "
+              f"data_layer={skipped_by_domain['data_layer']}）")
+
+    all_eps = flat_endpoints(endpoints)
     batch = pending[: max(args.limit, 0)]
     if not batch:
-        print("[OK] 没有待补全的用例")
+        print("[OK] 过滤后没有待补全的用例")
         return 0
-    print(f"[RUN] 待补全 {len(pending)} 条，本轮处理前 {len(batch)} 条（limit={args.limit}）")
+    print(f"[RUN] api 域待补全 {len(pending)} 条，本轮处理前 {len(batch)} 条（limit={args.limit}）")
 
     records: list[dict] = []
     n_filled = 0
@@ -119,9 +149,12 @@ def main(argv: list[str] | None = None) -> int:
         # 每条用例一个 Session：消息/trace/usage 挂在会话上，结束后原子落盘（审计+可恢复）
         session = Session(skill=skill.name,
                           session_id=f"{case['id']}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}")
+        # 候选接口预筛：TP 标题+AC 文本对端点打分，top5 直接进初始上下文
+        candidates = prescreen_endpoints(
+            tp.get("title", "") + " " + ac.get("text", ""), all_eps)
         result = run_case_agent(tp, ac.get("text", ""), rule_texts,
                                 registry, client, skill, permission=permission,
-                                session=session)
+                                session=session, candidates=candidates)
         session.save(sessions_dir / f"{session.id}.json")
         for k in usage_total:
             usage_total[k] += result["usage"][k]

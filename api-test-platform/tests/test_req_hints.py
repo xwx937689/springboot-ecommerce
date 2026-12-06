@@ -53,3 +53,14 @@ def test_classify_domain_at_source():
     assert _classify_domain("正向：售后订单的支付行数据中存在「B2B 让利金额」字段") == "data_layer"
     assert _classify_domain("正向：渠道 300 的 CPC人工收银订单在 OMS 中不再以渠道号 201 流转") == "api"
     assert _classify_domain("正向：购物车上限为 5 件，第 6 件应被拒绝") == "api"
+    # 2026-12-06 扩表（实弹证据）：章节/架构图类是文档结构检查，不进接口队列
+    assert _classify_domain("正向：章节内容中明确出现对业务需求调研报告的引用或指向。") == "doc_spec"
+    assert _classify_domain("正向：检查高阶架构图，图中存在自下而上分层结构。") == "doc_spec"
+    assert _fallback_domain("正向：章节内容中明确出现对业务需求调研报告的引用或指向。") == "doc_spec"
+    assert _fallback_domain("正向：检查高阶架构图，图中存在自下而上分层结构。") == "doc_spec"
+    # 二次扩表 + 碰撞护栏：安全词进表；有真 API 碰撞的词必须保持 api
+    assert _classify_domain("正向：表格中至少存在一行调研报告条目") == "doc_spec"
+    assert _classify_domain("正向：术语表中包含PLC条目") == "doc_spec"
+    assert _classify_domain("正向：核查部署方案，未采用集群部署判定失败") == "doc_spec"
+    assert _classify_domain("正向：开单后生成的体检单中列出用户所选择的全部体检项目") == "api"  # 列出不收
+    assert _classify_domain("正向：帐单中可查询到该用户的交费记录") == "api"                      # 记录不收

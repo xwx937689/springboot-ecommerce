@@ -29,6 +29,35 @@ def _compact_ep(ep: dict) -> dict:
     }
 
 
+def flat_endpoints(endpoints: dict) -> list[dict]:
+    """{"services": [{endpoints:[...]}]} 拍平为端点列表（预筛与注册共用）。"""
+    return [ep for svc in endpoints.get("services", []) for ep in svc.get("endpoints", [])]
+
+
+def _bigrams(text: str) -> set[str]:
+    text = text.lower()
+    return {text[i:i + 2] for i in range(len(text) - 1)} if len(text) > 1 else {text}
+
+
+def prescreen_endpoints(text: str, eps: list[dict], top: int = 5) -> list[dict]:
+    """按 TP 上下文与端点描述的字符二元组重叠做相关性预筛（语言无关，零依赖）。
+
+    用途：把候选接口直接放进初始上下文，lookup_interfaces 降级为兜底补查——
+    砍掉模型盲搜轮次（实弹 TC-001 曾盲搜 19 次）。词面检索的局限与
+    search_examples 相同：宁可多给候选（top=5），不可漏掉真接口。
+    """
+    grams = _bigrams(text)
+    scored = []
+    for ep in eps:
+        hay = (ep.get("path", "") + ep.get("tag", "") + ep.get("service", "")
+               + str(ep.get("summary") or "")).lower()
+        hits = sum(1 for g in _bigrams(hay) if g in grams)
+        if hits:
+            scored.append((hits, ep))
+    scored.sort(key=lambda x: -x[0])
+    return [_compact_ep(ep) for _, ep in scored[:top]]
+
+
 def build_registry(product: dict, endpoints: dict, examples: list[dict],
                    skill_name: str = "") -> ToolRegistry:
     """把用例生成 Skill 的三个工具注册进注册表。

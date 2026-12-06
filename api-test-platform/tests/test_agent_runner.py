@@ -142,6 +142,19 @@ def test_build_user_context_empty_ac_fallback():
     assert "（无，依据关联规则）" in build_user_context(_TP, "", [])
 
 
+def test_build_user_context_embeds_prescreened_candidates():
+    candidates = [{"service": "order-service", "method": "POST", "path": "/api/orders",
+                   "auth": "jwt", "request_schema": "OrderCreate"}]
+    text = build_user_context(_TP, "", [], candidates)
+    assert "候选接口契约" in text and "POST /api/orders" in text
+    assert "lookup_interfaces 补查" in text    # 检索工具降级为兜底的口径进上下文
+
+
+def test_build_user_context_no_candidates_keeps_legacy_shape():
+    text = build_user_context(_TP, "", [], None)
+    assert "候选接口契约" not in text
+
+
 # ---------- 权限拒绝：未授权调用不执行，[DENIED] 留痕 ----------
 
 def test_permission_denied_tool_not_executed():

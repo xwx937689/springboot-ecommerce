@@ -78,7 +78,9 @@ def _load_req_points(path: Path) -> tuple[list[dict], dict[str, dict]]:
 
 
 # 旧产物回退分类（与新产物的 domain 字段同口径，词表源自 testpoints._classify_domain）
-_DOC_SPEC_MARKS = ("标题", "文档", "版本号", "迭代", "产品标识", "创建日期")
+# 2026-12-06 与 testpoints 同步扩表：章节/架构图 + 碰撞分析安全词（见 testpoints 注释）
+_DOC_SPEC_MARKS = ("标题", "文档", "版本号", "迭代", "产品标识", "创建日期", "章节", "架构图",
+                   "表格", "术语表", "图示", "判定失败", "判定不通过")
 _DATA_LAYER_MARKS = ("让利金额", "支付行", "商品行", "落库", "写入", "同步至")
 
 

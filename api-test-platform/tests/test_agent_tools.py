@@ -8,7 +8,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent.registry import ToolRegistry, ToolSpec
-from agent.tools import build_registry
+from agent.tools import build_registry, flat_endpoints, prescreen_endpoints
 
 
 def _endpoints() -> dict:
@@ -128,3 +128,23 @@ def test_handler_exception_contained():
 def test_skill_attribution_recorded():
     reg = _reg()
     assert all(t.skill == "testcase-generation" for t in reg._tools.values())
+
+
+# ---------- prescreen_endpoints：候选接口预筛 ----------
+
+def test_prescreen_hits_relevant_endpoint():
+    eps = flat_endpoints(_endpoints())
+    got = prescreen_endpoints("下单时购物车金额结算", eps)
+    assert got, "应至少命中一个端点"
+    assert any(g["path"] == "/api/orders" for g in got)
+
+
+def test_prescreen_top_limit():
+    eps = flat_endpoints(_endpoints())
+    got = prescreen_endpoints("购物车", eps, top=1)
+    assert len(got) <= 1
+
+
+def test_prescreen_no_hit_returns_empty():
+    eps = flat_endpoints(_endpoints())
+    assert prescreen_endpoints("完全无关的领域词汇表", eps) == []
