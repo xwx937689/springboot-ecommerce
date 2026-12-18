@@ -33,7 +33,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     p.add_argument(
         "--mode", default="prompt", choices=["prompt", "agent"],
-        help="prompt=单发生成（默认）；agent=tool-loop 按需取数（token 曲线进 stats）",
+        help="prompt=单发生成（默认）；agent=历史对照基线（Phase 5 实验，"
+             "新 Agent 能力请用 python -m agent.cli）",
     )
     args = p.parse_args(argv)
 

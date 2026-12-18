@@ -1,8 +1,12 @@
 # 使用手册（写给第一次接触这套平台的你）
 
 > 一句话理解：这套平台会在你 **每次 push 代码后自动"考试"你的微服务**——
-> 生成考题 → 考试 → AI 批卷 → 自动订正 → 复测 → 演练故障 → 测性能，
+> 从 PRD 提取考点 → 生成考题 → 考试 → AI 批卷 → 自动订正 → 复测 → 演练故障 → 测性能，
 > 最后把成绩单贴在 GitHub Actions 的 run 页面上，人人可见。
+
+> 路线图已到 **Phase 17**：Phase 16 是需求质量闭环（PRD→规则/AC→测试点→评审→评测），
+> Phase 17 是轻量级 Agent harness。本手册的"姿势 A/B/C"是 Phase 0-15 的主干流程，
+> Phase 16/17 的入口见第 2 节表格下方。
 
 ---
 
@@ -97,6 +101,27 @@ git push origin v0.1.2
 | 调负载测试压力 | `python -m perf.cli --requests 300 --workers 16` |
 | 重新渲染汇总 | `python -m analyzer.summary` |
 
+**Phase 16 需求质量闭环**（PRD → 可追溯测试点）：
+
+| 想做什么 | 命令 |
+|---|---|
+| PRD 解析 + 规则/AC/问题/测试点生成 | `python -m requirements.cli --prd <PRD文件> --out artifacts/requirements.json` |
+| 评审裁决（approved/rejected） | 编辑 `artifacts/review-decisions.json` 后 `python -m requirements.review apply ...` |
+| 只保留 approved 重建测试点 | `python -m requirements.tps ...` |
+| golden 打分（五项硬指标） | `python -m requirements.eval.run_eval --golden requirements/eval/golden.json --product artifacts/requirements.json` |
+| 死提示分析（检索质量离线评测） | `python -m tools.dead_hints --product artifacts/testcases-full61.json` |
+| 变异验证（证明测试网会红） | `python -m tools.mutation --spec tools/mutations_dedupe.json` |
+
+**Phase 17 Agent harness**（按需取数、受限工具循环）：
+
+| 想做什么 | 命令 |
+|---|---|
+| Agent 补全缺失用例 | `python -m agent.cli`（走 Skill 白名单 + 权限闸门，产物 `artifacts/agent-cases.json`） |
+
+> `generator/cli.py --mode agent` 是 Phase 5 双模式对照实验的**历史基线**，
+> 保留用于复现"workflow 胜出"的结论；日常工作用默认 prompt 模式，
+> 需要 Agent 时走正式的 `python -m agent.cli`。
+
 ---
 
 ## 3. 出问题怎么办
@@ -115,13 +140,17 @@ git push origin v0.1.2
 
 ```
 api-test-platform/
-├── parser/     Phase 4  OpenAPI → 统一接口模型
-├── generator/  Phase 5  AI/规则 生成测试用例
-├── executor/   Phase 6-7 执行器 + 业务数据链供给
-├── analyzer/   Phase 9-10 AI 失败归因 + 期望修复回灌
-│               summary.py → Job Summary 汇总渲染
-├── chaos/      Phase 14 故障注入 + 并发竞态场景
-├── perf/       Phase 15 负载测试（RPS/延迟分位数）
-└── artifacts/  所有产物（results/report/failure-report/
-                chaos-report/perf-report + 各 HTML）
+├── parser/       Phase 4  OpenAPI → 统一接口模型
+├── requirements/ Phase 16 PRD→规则/AC/问题/测试点 + eval/review/tps
+├── generator/    Phase 5  AI/规则 生成测试用例（agent.py=历史对照基线）
+├── agent/        Phase 17 轻量级 Agent harness（Skill/Tool/Permission/Loop/Session）
+├── executor/     Phase 6-7 执行器 + 业务数据链供给
+├── analyzer/     Phase 9-10 AI 失败归因 + 期望修复回灌
+│                 summary.py → Job Summary 汇总渲染
+├── chaos/        Phase 14 故障注入 + 并发竞态场景
+├── perf/         Phase 15 负载测试（RPS/延迟分位数）
+├── tools/        Phase 16 质量工具（dead_hints / mutation）
+├── tests/        全量单测（123 条）
+└── artifacts/    所有产物（results/report/failure-report/
+                  chaos-report/perf-report + 各 HTML）
 ```

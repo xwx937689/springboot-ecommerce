@@ -1,4 +1,10 @@
-"""轻量 Agent harness：tool-loop 用例生成（与单发 prompt 模式对照）。
+"""【历史对照基线】轻量 Agent harness：tool-loop 用例生成。
+
+⚠️ 定位声明（Phase 17 收口）：本文件是 Phase 5 双模式对照实验的**历史基线**，
+保留用于复现"workflow 胜出"的结论（20 接口：prompt 20/20 成功 vs agent 18/20，
+trace 0.30 vs 0.36，token 持平略高）。新代码需要 Agent 能力时请用正式的
+`agent/` 包（Phase 17：Skill 契约 + ToolRegistry + Permission + Session）。
+`generator/cli.py --mode agent` 是本基线的入口，不建议用于日常工作。
 
 设计动机（对照 generator.generator 的单发模式）：
   单发模式把 schema/需求提示一次塞满 prompt——上下文大且只有 P0 标题 8 条提示；
