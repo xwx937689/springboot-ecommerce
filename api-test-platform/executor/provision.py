@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import httpx
 
-from .auth import AuthProvider, SERVICE_PORTS
+from .auth import HOST, AuthProvider, SERVICE_PORTS
 
 CARD = {
     "holderName": "ITest User",
@@ -32,7 +32,7 @@ class Provisioning:
         self.notes: list[str] = []
 
     def _url(self, svc: str, path: str) -> str:
-        return f"http://localhost:{SERVICE_PORTS[svc]}{path}"
+        return f"http://{HOST}:{SERVICE_PORTS[svc]}{path}"
 
     def _headers(self, role: str = "USER") -> dict[str, str]:
         uid = self.auth.user_id or 1

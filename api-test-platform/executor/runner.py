@@ -19,7 +19,7 @@ from pathlib import Path
 
 import httpx
 
-from .auth import AuthProvider, SERVICE_PORTS
+from .auth import HOST, AuthProvider, SERVICE_PORTS
 from .provision import Provisioning
 
 # Phase 7 - 可替换的资源 ID 字段名（小写） -> registry 键
@@ -148,7 +148,7 @@ def run_case(client: httpx.Client, auth: AuthProvider, case: dict, registry: dic
         if req.get("body"):
             req["body"] = _substitute_ids(req["body"], registry, service)
 
-    url = f"http://localhost:{port}{_render_path(req['path_template'], req.get('path_params'))}"
+    url = f"http://{HOST}:{port}{_render_path(req['path_template'], req.get('path_params'))}"
     headers = {
         **case["request"].get("headers", {}),
         **auth.headers_for(service, req.get("auth", "none"), req.get("path_template", ""),

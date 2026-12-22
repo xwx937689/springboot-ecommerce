@@ -32,6 +32,9 @@ SERVICE_PORTS = {
     "seller-service": 8090,
 }
 
+# Windows 上 localhost 解析为 IPv6 ::1，Docker 端口转发会超时/502；默认 127.0.0.1
+HOST = os.getenv("TEST_HOST", "127.0.0.1")
+
 LOGIN_EMAIL = os.getenv("TEST_LOGIN_EMAIL", "buyer1@example.com")
 LOGIN_PASSWORD = os.getenv("TEST_LOGIN_PASSWORD", "password123")
 TEST_USER_ID = os.getenv("TEST_USER_ID", "1")
@@ -58,7 +61,7 @@ class AuthProvider:
     def _login(self, email: str, password: str) -> str | None:
         port = SERVICE_PORTS["user-service"]
         resp = self._client.post(
-            f"http://localhost:{port}/api/auth/login",
+            f"http://{HOST}:{port}/api/auth/login",
             json={"email": email, "password": password},
             timeout=15,
         )
@@ -88,7 +91,7 @@ class AuthProvider:
                     email = f"itest{int(time.time() * 1000) % 10**10}@example.com"
                     port = SERVICE_PORTS["user-service"]
                     reg = self._client.post(
-                        f"http://localhost:{port}/api/auth/register",
+                        f"http://{HOST}:{port}/api/auth/register",
                         json={"email": email, "password": LOGIN_PASSWORD},
                         timeout=15,
                     )
@@ -110,7 +113,7 @@ class AuthProvider:
                     if self.user_id is None:
                         try:
                             me = self._client.get(
-                                f"http://localhost:{SERVICE_PORTS['user-service']}/api/users/me",
+                                f"http://{HOST}:{SERVICE_PORTS['user-service']}/api/users/me",
                                 headers={"Authorization": f"Bearer {token}"},
                                 timeout=15,
                             )
