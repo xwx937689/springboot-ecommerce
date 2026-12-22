@@ -49,8 +49,11 @@ def rule_hint(r: dict) -> tuple[str | None, float, str]:
 
     if status == 0 or "http error" in err:
         return "ENVIRONMENT", HIGH_CONFIDENCE, "连接失败/网络层错误"
-    if status == 503:
-        return "ENVIRONMENT", HIGH_CONFIDENCE, "503 熔断/下游不可用（系统容错设计触发）"
+    # 502/503/504 同属网关层：上游不可用/熔断/超时，是基础设施问题而非业务缺陷。
+    # 实弹教训：inventory/recommendation 容器未暴露端口时 63 条 502 曾被
+    # `status >= 500` 兜到 REAL_DEFECT(0.8)，当 hint 喂进 LLM 诱导误判成真缺陷。
+    if status in (502, 503, 504):
+        return "ENVIRONMENT", HIGH_CONFIDENCE, f"{status} 网关错误：上游不可用/熔断（基础设施问题）"
     if status >= 500:
         return "REAL_DEFECT", 0.8, f"服务端 {status}，违反契约的未处理异常"
     if status == 409:

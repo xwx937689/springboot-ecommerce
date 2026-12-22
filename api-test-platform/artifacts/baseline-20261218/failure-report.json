@@ -1,0 +1,1516 @@
+{
+  "summary": {
+    "failures": 214,
+    "by_class": {
+      "ENVIRONMENT": 71,
+      "DATA_STATE": 20,
+      "AUTH_MODEL": 78,
+      "EXPECTATION_ISSUE": 41,
+      "REAL_DEFECT": 4
+    },
+    "llm_batches_ok": 11,
+    "llm_batches_failed": 0,
+    "provider": "openai",
+    "model": "deepseek-chat"
+  },
+  "verdicts": [
+    {
+      "case_id": "cart-service__addItem__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "503 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__release__notfound-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__reserve__negative-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__reserve__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__release__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__commit__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__commit__notfound-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__upsert__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__status__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__status__notfound-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "order-service__place__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "503 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__statusBatch__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__forUser__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__forUser__notfound-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__similar__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__similar__notfound-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__search__positive-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "cart-service__addItem__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "503 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "cart-service__addItem__ai-06",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "503 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__reserve__ai-02",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__reserve__ai-03",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__reserve__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__reserve__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__reserve__ai-05",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__reserve__ai-06",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__release__ai-02",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__release__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__release__ai-03",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__release__ai-06",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__release__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__commit__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__commit__ai-02",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__commit__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__commit__ai-03",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__commit__ai-05",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__upsert__ai-02",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__upsert__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__upsert__ai-03",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__upsert__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__upsert__ai-06",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__status__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__status__ai-02",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__status__ai-03",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__status__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__statusBatch__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__status__ai-06",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__statusBatch__ai-02",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__statusBatch__ai-03",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__statusBatch__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "order-service__place__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "503 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "order-service__place__ai-05",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "503 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "order-service__place__ai-06",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "503 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "order-service__place__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "503 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__statusBatch__ai-05",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "inventory-service__statusBatch__ai-06",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__forUser__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__forUser__ai-02",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__forUser__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__forUser__ai-03",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__search__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__search__ai-02",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__forUser__ai-06",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__search__ai-03",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__search__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__search__ai-05",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__similar__ai-01",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__similar__ai-02",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__similar__ai-03",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__similar__ai-04",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__similar__ai-05",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "recommendation-service__similar__ai-06",
+      "classification": "ENVIRONMENT",
+      "confidence": 0.9,
+      "reason": "502 网关错误：上游不可用/熔断（基础设施问题）",
+      "suggestion": ""
+    },
+    {
+      "case_id": "cart-service__removeItem__positive-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.85,
+      "reason": "DELETE /api/cart/items/1 返回 404，说明测试前置数据中购物车条目 1 不存在（未初始化或已被前序用例删除）",
+      "suggestion": "在用例前置步骤中先通过加购接口创建条目并动态获取 itemId，避免硬编码 1"
+    },
+    {
+      "case_id": "cart-service__updateItem__positive-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.85,
+      "reason": "PATCH /api/cart/items/1 返回 404，购物车条目 1 在测试数据中不存在",
+      "suggestion": "前置创建购物车条目并使用返回的真实 itemId 发起更新"
+    },
+    {
+      "case_id": "cart-service__removeItem__ai-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.85,
+      "reason": "删除条目返回 404，目标条目 1 不存在，属测试数据状态问题",
+      "suggestion": "用例执行前先加购生成条目，或改用动态 itemId"
+    },
+    {
+      "case_id": "cart-service__updateItem__ai-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.85,
+      "reason": "更新条目返回 404，目标条目 1 不存在",
+      "suggestion": "前置准备购物车条目数据并动态取 itemId"
+    },
+    {
+      "case_id": "cart-service__removeItem__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "路径参数非整数时先被鉴权拦截返回 401，说明该接口实际需要认证，用例未携带 token",
+      "suggestion": "为用例补充有效认证头后再验证参数类型校验返回 400"
+    },
+    {
+      "case_id": "cart-service__updateItem__ai-03",
+      "classification": "DATA_STATE",
+      "confidence": 0.8,
+      "reason": "数量为 0 的更新返回 404 而非 400，因条目 1 不存在导致先触发不存在校验",
+      "suggestion": "先创建条目再提交数量 0，验证参数校验返回 400"
+    },
+    {
+      "case_id": "cart-service__updateItem__ai-06",
+      "classification": "DATA_STATE",
+      "confidence": 0.8,
+      "reason": "幂等更新返回 404，条目 1 不存在，无法验证幂等行为",
+      "suggestion": "前置创建条目后重复提交相同数量验证幂等"
+    },
+    {
+      "case_id": "cart-service__getCart__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.75,
+      "reason": "GET /api/cart 返回 401，说明该接口需要认证，用例未携带用户 token 无法验证越权隔离",
+      "suggestion": "为用例配置两个不同用户的认证 token 后再验证数据隔离"
+    },
+    {
+      "case_id": "cart-service__getCart__ai-06",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "用例名称为写方法返回 405，但实际用 GET 调用查询接口返回 200，期望与实际请求方法不符",
+      "suggestion": "改用 POST/PUT 等写方法调用该接口以验证 405"
+    },
+    {
+      "case_id": "cart-service__clear__ai-01",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "清空购物车返回 204 无响应体，用例期望 200 且含 success 字段，与 204 无内容语义不符",
+      "suggestion": "将期望状态码调整为 204 并移除对响应体 success 字段的断言"
+    },
+    {
+      "case_id": "cart-service__clear__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "重复清空返回 204，用例期望 200 包装体，属期望口径问题",
+      "suggestion": "期望改为 204 且不校验响应体"
+    },
+    {
+      "case_id": "cart-service__clear__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "并发清空返回 204，用例期望 200 包装体，属期望口径问题",
+      "suggestion": "期望改为 204 且不校验响应体"
+    },
+    {
+      "case_id": "order-service__update__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "PUT /api/coupons/1 返回401，说明该接口需要鉴权而用例未携带有效凭证（或需管理员角色）",
+      "suggestion": "在用例中补充登录获取的 token 并按接口要求设置角色/权限头"
+    },
+    {
+      "case_id": "order-service__update__notfound-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "请求在鉴权阶段即被401拦截，未进入业务逻辑，无法验证404",
+      "suggestion": "先通过鉴权再断言不存在资源返回404"
+    },
+    {
+      "case_id": "order-service__returnDecision__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "POST /api/seller-orders/1/return-decision 返回401，接口需卖家身份鉴权",
+      "suggestion": "使用卖家账号 token 调用该接口"
+    },
+    {
+      "case_id": "order-service__returnDecision__notfound-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "401 鉴权失败先于资源存在性校验，用例未带卖家凭证",
+      "suggestion": "补充卖家 token 后再验证不存在资源返回404"
+    },
+    {
+      "case_id": "order-service__requestReturn__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "返回403，当前凭证角色（如卖家/管理员）无权调用买家退货申请接口",
+      "suggestion": "改用买家角色 token 调用 /api/orders/sub-orders/{id}/return-request"
+    },
+    {
+      "case_id": "order-service__create__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "POST /api/coupons 返回401，创建优惠券需管理员鉴权",
+      "suggestion": "使用管理员 token 并携带必要请求体"
+    },
+    {
+      "case_id": "order-service__validate__positive-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.6,
+      "reason": "返回400校验失败，正向用例请求体缺少必填字段或优惠券数据不满足校验条件",
+      "suggestion": "按接口契约补全请求体必填字段并使用有效优惠券数据"
+    },
+    {
+      "case_id": "order-service__markPaid__positive-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.6,
+      "reason": "返回400，payout 1 可能不存在或状态不允许标记已支付",
+      "suggestion": "先创建处于待支付状态的 payout 记录再调用 mark-paid"
+    },
+    {
+      "case_id": "order-service__run__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "POST /api/admin/payouts/run 返回401，管理端接口需管理员鉴权",
+      "suggestion": "使用管理员 token 调用该接口"
+    },
+    {
+      "case_id": "order-service__mySubOrders__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "GET /api/seller-orders/me 返回403，当前凭证非卖家角色",
+      "suggestion": "使用卖家角色 token 调用该接口"
+    },
+    {
+      "case_id": "order-service__get__positive-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.7,
+      "reason": "GET /api/orders/1 返回404，测试库中不存在 id=1 的订单数据",
+      "suggestion": "在用例前置步骤创建订单并记录其 id 后再查询"
+    },
+    {
+      "case_id": "order-service__byId__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "路径参数校验前先被401鉴权拦截，用例未携带凭证",
+      "suggestion": "补充有效 token 后再验证非整数 ID 返回400"
+    },
+    {
+      "case_id": "order-service__byId__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "返回401而非404，鉴权失败先于边界值校验",
+      "suggestion": "携带有效 token 后验证负数 ID 返回404"
+    },
+    {
+      "case_id": "order-service__update__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "返回401，枚举校验用例未通过鉴权",
+      "suggestion": "补充管理员 token 后再验证非法枚举返回400"
+    },
+    {
+      "case_id": "order-service__update__ai-05",
+      "classification": "REAL_DEFECT",
+      "confidence": 0.75,
+      "reason": "有效期结束早于开始属于非法入参，接口却返回200成功，违反校验契约",
+      "suggestion": "在服务端增加日期区间校验，非法时返回400并给出错误信息"
+    },
+    {
+      "case_id": "order-service__update__ai-06",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "实际返回 200 成功包装，用例期望 400，属于校验口径/期望与实现不一致。",
+      "suggestion": "确认最大使用次数负数是否应被拒绝；若应拒绝则补校验，否则调整用例期望为 200。"
+    },
+    {
+      "case_id": "order-service__disable__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "路径参数非整数在进入参数校验前被鉴权拦截返回 401，说明该接口需要认证而用例未携带凭证。",
+      "suggestion": "为用例补充有效认证信息，或确认该接口是否应允许匿名访问后再调整期望。"
+    },
+    {
+      "case_id": "order-service__disable__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "实际返回 204 成功，用例期望 200/409 且要求 success 字段，与幂等删除返回 204 的实现口径不符。",
+      "suggestion": "将用例期望调整为 204 并移除对 success 字段的断言，或统一接口返回 200 包装。"
+    },
+    {
+      "case_id": "order-service__disable__ai-06",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "负数路径 ID 在参数校验前被鉴权拦截返回 401，说明接口需要认证而用例未携带凭证。",
+      "suggestion": "为用例补充有效认证信息，或确认该接口是否应允许匿名访问后再调整期望。"
+    },
+    {
+      "case_id": "order-service__returnDecision__ai-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "卖家退货决策接口需要卖家角色认证，用例未携带凭证导致 401。",
+      "suggestion": "为用例补充卖家角色认证信息后重跑。"
+    },
+    {
+      "case_id": "order-service__returnDecision__ai-02",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "缺少决策字段的负向用例在鉴权阶段即被 401 拦截，未进入参数校验。",
+      "suggestion": "为用例补充卖家角色认证信息，使请求能进入参数校验阶段。"
+    },
+    {
+      "case_id": "order-service__returnDecision__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "不存在的退货单用例在鉴权阶段返回 401，未到达资源不存在判断。",
+      "suggestion": "为用例补充卖家角色认证信息后重跑。"
+    },
+    {
+      "case_id": "order-service__returnDecision__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "重复提交退货决策用例在鉴权阶段返回 401，未进入幂等冲突判断。",
+      "suggestion": "为用例补充卖家角色认证信息后重跑。"
+    },
+    {
+      "case_id": "order-service__returnDecision__ai-06",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "越权用例期望 403 但实际 401，说明用例未携带任何认证身份，无法触发越权判断。",
+      "suggestion": "为用例补充非本店卖家的有效认证信息，以验证越权返回 403。"
+    },
+    {
+      "case_id": "order-service__requestReturn__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非整数路径 ID 在参数校验前被鉴权拦截返回 401，说明接口需要认证而用例未携带凭证。",
+      "suggestion": "为用例补充有效认证信息，使请求能进入参数校验阶段。"
+    },
+    {
+      "case_id": "order-service__requestReturn__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.75,
+      "reason": "重复退货申请用例返回 403，说明当前认证身份无权操作该子订单，未进入幂等冲突判断。",
+      "suggestion": "为用例补充该子订单所属用户的认证信息后重跑。"
+    },
+    {
+      "case_id": "order-service__requestReturn__ai-06",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.75,
+      "reason": "正常退货申请用例返回 403，说明当前认证身份无权操作该子订单，属于鉴权模型/凭证不匹配。",
+      "suggestion": "为用例补充该子订单所属用户的认证信息后重跑。"
+    },
+    {
+      "case_id": "order-service__create__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非法枚举值创建优惠券用例在鉴权阶段返回 401，未进入参数校验。",
+      "suggestion": "为用例补充有效认证信息后重跑。"
+    },
+    {
+      "case_id": "order-service__create__ai-01",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "实际返回 201 创建成功，用例期望 200，属于状态码口径差异。",
+      "suggestion": "将用例期望状态码调整为 201。"
+    },
+    {
+      "case_id": "order-service__validate__ai-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.6,
+      "reason": "有效优惠券码校验返回 400，可能是测试数据中该券码不存在或已失效/过期。",
+      "suggestion": "确认测试数据中优惠券码的有效状态与有效期，必要时在用例前置步骤中创建有效券码。"
+    },
+    {
+      "case_id": "order-service__validate__ai-06",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.72,
+      "reason": "实际返回400且响应体为Spring默认错误结构(code/message/status/path/traceId)，与统一ApiResponse包装不符，用例期望404与接口实际校验语义不一致",
+      "suggestion": "确认优惠券校验接口对不存在码的契约（400还是404），并统一错误响应为ApiResponse包装后再调整断言"
+    },
+    {
+      "case_id": "order-service__markPaid__ai-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.6,
+      "reason": "管理员标记赔付单1已支付返回400，响应为默认错误结构，疑似赔付单1当前状态不满足mark-paid前置状态机条件",
+      "suggestion": "用例前置准备一条处于待支付状态的赔付单，或先重置数据状态再执行标记"
+    },
+    {
+      "case_id": "order-service__markPaid__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非管理员身份请求返回401而非403，说明用例未携带有效登录态或该接口鉴权模型要求先认证再判角色",
+      "suggestion": "用例先以普通用户身份登录获取token再请求，断言401/403按实际安全配置调整"
+    },
+    {
+      "case_id": "order-service__markPaid__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.65,
+      "reason": "不存在的赔付单返回400而非404，响应为默认错误结构，接口对不存在资源使用了参数校验错误码",
+      "suggestion": "确认接口对不存在赔付单的契约，若应为404则修正服务端，否则调整用例期望为400"
+    },
+    {
+      "case_id": "order-service__create__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.78,
+      "reason": "重复提交优惠券code返回401而非409，说明创建优惠券接口需要认证而用例未携带有效凭证，未进入业务冲突判断",
+      "suggestion": "为创建优惠券用例补充管理员/运营登录态，再验证重复code返回409"
+    },
+    {
+      "case_id": "order-service__markPaid__ai-05",
+      "classification": "DATA_STATE",
+      "confidence": 0.6,
+      "reason": "重复标记同一赔付单返回400而非409，疑似赔付单1状态已被前序用例改变，未触发幂等冲突分支",
+      "suggestion": "用例独立准备已支付状态的赔付单数据，避免依赖前序用例执行顺序"
+    },
+    {
+      "case_id": "order-service__markPaid__ai-06",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.75,
+      "reason": "路径参数非整数返回401而非400，说明请求在参数绑定前被鉴权拦截，用例未携带有效管理员凭证",
+      "suggestion": "补充管理员token后重跑，使请求进入参数校验阶段再断言400"
+    },
+    {
+      "case_id": "order-service__mySubOrders__ai-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "卖家查询本人订单返回403，说明用例使用的身份不具备卖家角色或未携带卖家登录态",
+      "suggestion": "用例改用卖家角色账号登录获取token后再请求/api/seller-orders/me"
+    },
+    {
+      "case_id": "order-service__run__ai-06",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "重复周期结算实际返回201成功且响应为ApiResponse包装，用例期望200/409与实际创建语义不符",
+      "suggestion": "将期望状态码调整为201，或确认幂等冲突场景需先构造已结算周期数据"
+    },
+    {
+      "case_id": "order-service__run__ai-01",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "合法周期结算实际返回201 Created且success包装正常，用例期望200与创建资源语义不符",
+      "suggestion": "将期望状态码改为201，保留success与data断言"
+    },
+    {
+      "case_id": "order-service__mySubOrders__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "卖家无订单场景返回403而非200空列表，说明用例身份不具备卖家角色，未进入业务查询逻辑",
+      "suggestion": "使用卖家角色账号并确保该卖家无订单数据后重跑"
+    },
+    {
+      "case_id": "order-service__get__ai-06",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.78,
+      "reason": "越权查询他人订单返回401而非403/404，说明用例未携带有效登录态，鉴权在认证阶段即被拒绝",
+      "suggestion": "用例先以另一用户身份登录获取token，再验证越权返回403或404"
+    },
+    {
+      "case_id": "order-service__get__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.75,
+      "reason": "订单ID非整数返回401而非400，请求在参数绑定前被鉴权拦截，用例缺少有效认证凭证",
+      "suggestion": "补充有效用户token后重跑，使请求进入路径参数校验阶段再断言400"
+    },
+    {
+      "case_id": "order-service__list_2__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "普通用户访问管理员提现列表返回401而非403，说明用例未携带普通用户登录态，鉴权模型要求先认证",
+      "suggestion": "用例以普通用户身份登录获取token后请求，再断言403"
+    },
+    {
+      "case_id": "payment-service__charge__positive-01",
+      "classification": "REAL_DEFECT",
+      "confidence": 0.6,
+      "reason": "正向合法请求返回 400，且响应体为 code/message/status/path/traceId 结构而非统一 ApiResponse{success,data,error}，行为与接口契约不符",
+      "suggestion": "核对 /api/payments 请求体字段与校验规则，确认 400 是否由服务端错误校验或错误响应包装导致，并统一为 ApiResponse 结构"
+    },
+    {
+      "case_id": "payment-service__charge__ai-01",
+      "classification": "REAL_DEFECT",
+      "confidence": 0.6,
+      "reason": "合法支付扣款请求返回 400 且响应缺少 success 字段，违反统一 ApiResponse 契约",
+      "suggestion": "排查支付接口入参校验与全局异常处理，确保合法请求返回 200 且响应包含 success/data"
+    },
+    {
+      "case_id": "payment-service__charge__ai-05",
+      "classification": "REAL_DEFECT",
+      "confidence": 0.5,
+      "reason": "重复提交同一订单扣款期望 409 幂等冲突，实际返回 400 且响应为 code/message 结构，未按契约返回冲突错误",
+      "suggestion": "检查幂等键校验逻辑，重复订单应返回 409 并输出统一 ApiResponse 的 error 字段"
+    },
+    {
+      "case_id": "payment-service__refund__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "重复退款实际返回 200 成功包装，用例期望 409 冲突，属于期望码与统一 ApiResponse 惯例不符",
+      "suggestion": "确认退款幂等语义后调整用例期望为 200 包装或补充幂等冲突断言，而非直接期望 409"
+    },
+    {
+      "case_id": "product-service__update__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "PUT /api/products/1 返回 401 且响应体为 {code,status} 鉴权错误结构，说明该写接口需要认证而用例未携带凭证。",
+      "suggestion": "在用例中补充有效认证令牌（或确认该接口应开放鉴权），并统一使用 ApiResponse 包装断言。"
+    },
+    {
+      "case_id": "product-service__getById__ai-02",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "路径参数非数字本应触发 400 校验，但请求在鉴权层即被 401 拦截，说明该接口实际需要认证。",
+      "suggestion": "为用例添加认证头后再验证参数校验，或确认该 GET 接口是否应免鉴权。"
+    },
+    {
+      "case_id": "product-service__getById__ai-03",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "用例期望 404 但实际返回 200 且为 success/data/timestamp 包装，属于期望码与统一 ApiResponse 惯例不符。",
+      "suggestion": "按统一包装口径调整断言，改为校验 success 字段与 data 内容而非硬编码 404。"
+    },
+    {
+      "case_id": "product-service__getById__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "用例期望 404 但实际返回 200 且为 success/data/timestamp 包装，属于期望码与统一 ApiResponse 惯例不符。",
+      "suggestion": "按统一包装口径调整断言，改为校验 success 字段与 data 内容而非硬编码 404。"
+    },
+    {
+      "case_id": "product-service__getById__ai-06",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "超大整数路径参数本应触发 400 校验，但请求在鉴权层被 401 拦截，说明该接口实际需要认证。",
+      "suggestion": "为用例添加认证头后再验证参数校验，或确认该 GET 接口是否应免鉴权。"
+    },
+    {
+      "case_id": "product-service__update__ai-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.75,
+      "reason": "更新返回 404 且响应为 code/message/status/path/traceId 错误结构，说明目标商品 ID=1 在数据中不存在。",
+      "suggestion": "在用例前置步骤中创建或确认商品 ID=1 存在，避免依赖固定数据。"
+    },
+    {
+      "case_id": "product-service__update__ai-06",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "库存类型非法本应触发 400 校验，但请求在鉴权层被 401 拦截，说明该写接口实际需要认证。",
+      "suggestion": "为用例添加认证头后再验证参数校验，或确认该接口是否应免鉴权。"
+    },
+    {
+      "case_id": "product-service__delete__ai-06",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "用例期望 404 但实际返回 204 成功，属于期望码与统一 ApiResponse 惯例不符。",
+      "suggestion": "按统一包装口径调整断言，改为校验 success 字段与 data 内容而非硬编码 404。"
+    },
+    {
+      "case_id": "product-service__delete__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "用例期望 404 但实际返回 204 成功，属于期望码与统一 ApiResponse 惯例不符。",
+      "suggestion": "按统一包装口径调整断言，改为校验 success 字段与 data 内容而非硬编码 404。"
+    },
+    {
+      "case_id": "product-service__delete__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "路径参数非整数本应触发 400 校验，但请求在鉴权层被 401 拦截，说明该删除接口实际需要认证。",
+      "suggestion": "为用例添加认证头后再验证参数校验，或确认该接口是否应免鉴权。"
+    },
+    {
+      "case_id": "product-service__list__ai-03",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "用例期望 400 但实际返回 200 且为 success/data/timestamp 包装，属于期望码与统一 ApiResponse 惯例不符。",
+      "suggestion": "按统一包装口径调整断言，改为校验 success 字段与 data 内容而非硬编码 400。"
+    },
+    {
+      "case_id": "product-service__list__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "用例期望 400 但实际返回 200 且为 success/data/timestamp 包装，属于期望码与统一 ApiResponse 惯例不符。",
+      "suggestion": "按统一包装口径调整断言，改为校验 success 字段与 data 内容而非硬编码 400。"
+    },
+    {
+      "case_id": "product-service__list__ai-02",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "用例期望 400 但实际返回 200 且为 success/data/timestamp 包装，属于期望码与统一 ApiResponse 惯例不符。",
+      "suggestion": "按统一包装口径调整断言，改为校验 success 字段与 data 内容而非硬编码 400。"
+    },
+    {
+      "case_id": "seller-service__publicById__auth-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.9,
+      "reason": "publicById 为公开查询接口，实际无需鉴权，返回 200 符合设计，用例错误期望 401。",
+      "suggestion": "将该用例改为公开接口正向用例，期望 200 并校验 ApiResponse 包装。"
+    },
+    {
+      "case_id": "seller-service__update__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "update 接口需要卖家身份鉴权，正向用例未携带凭证导致 401。",
+      "suggestion": "为正向用例注入合法卖家 JWT 凭证后再发起请求。"
+    },
+    {
+      "case_id": "seller-service__apply__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "apply 接口要求已认证用户身份，用例未携带凭证导致 401。",
+      "suggestion": "在用例中补充合法用户 JWT 凭证后重试。"
+    },
+    {
+      "case_id": "seller-service__create_1__positive-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.6,
+      "reason": "create 正向请求返回 400 校验失败，响应含 details，疑似请求体字段缺失或与当前数据状态不符。",
+      "suggestion": "检查用例请求体字段是否满足接口校验规则，并确认依赖数据已准备。"
+    },
+    {
+      "case_id": "seller-service__me__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "me 接口需登录态，正向用例未携带凭证导致 401。",
+      "suggestion": "为用例注入合法用户 JWT 凭证。"
+    },
+    {
+      "case_id": "seller-service__updateMe__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "updateMe 接口需登录态，正向用例未携带凭证导致 401。",
+      "suggestion": "为用例注入合法用户 JWT 凭证。"
+    },
+    {
+      "case_id": "seller-service__adminUpdate__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "adminUpdate 接口需管理员角色，正向用例未携带管理员凭证导致 401。",
+      "suggestion": "为用例注入管理员角色 JWT 凭证。"
+    },
+    {
+      "case_id": "seller-service__adminUpdate__notfound-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "未携带管理员凭证先被鉴权拦截返回 401，未到达资源不存在判断。",
+      "suggestion": "补充管理员 JWT 凭证后再验证 404 场景。"
+    },
+    {
+      "case_id": "seller-service__adminList__positive-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "adminList 接口需管理员角色，正向用例未携带凭证导致 401。",
+      "suggestion": "为用例注入管理员角色 JWT 凭证。"
+    },
+    {
+      "case_id": "seller-service__publicById__ai-02",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "publicById 为公开接口无需鉴权，实际返回 404 而非 401，用例鉴权期望不成立。",
+      "suggestion": "移除该鉴权断言，改为公开接口正向用例并准备存在的 listing 数据。"
+    },
+    {
+      "case_id": "seller-service__publicById__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "publicById 为公开接口不校验 JWT，非法凭证仍返回 404，用例鉴权期望不成立。",
+      "suggestion": "删除非法 JWT 鉴权用例或改为验证公开接口忽略凭证的行为。"
+    },
+    {
+      "case_id": "seller-service__publicById__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.75,
+      "reason": "publicById 为公开接口，路径参数类型校验前未触发鉴权，实际返回 401 与用例期望 400 不符，属鉴权模型差异。",
+      "suggestion": "确认该接口安全配置后调整用例期望，或改用需鉴权接口验证参数校验。"
+    },
+    {
+      "case_id": "seller-service__publicById__ai-06",
+      "classification": "DATA_STATE",
+      "confidence": 0.7,
+      "reason": "携带合法 JWT 查询 listing 1 返回 404，疑似测试数据中该 listing 不存在或已被清理。",
+      "suggestion": "在用例前置步骤创建 listing 1 或改用动态获取的已存在 ID。"
+    },
+    {
+      "case_id": "seller-service__update__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "越权用例未携带有效凭证，被鉴权层直接返回 401 而非预期的 403。",
+      "suggestion": "为越权用例注入另一合法卖家 JWT 凭证以触发 403 校验。"
+    },
+    {
+      "case_id": "seller-service__disable__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.75,
+      "reason": "disable 接口需鉴权，未携带凭证先返回 401，未到达路径参数类型校验的 400。",
+      "suggestion": "补充合法卖家 JWT 凭证后再验证非整数 id 返回 400。"
+    },
+    {
+      "case_id": "seller-service__apply__ai-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "POST /api/sellers/apply 返回 401 且响应体为 {code,status} 非统一 ApiResponse，说明该接口需要鉴权或网关拦截，用例未携带凭证",
+      "suggestion": "确认入驻申请接口是否应匿名开放；若需鉴权则在用例中补充合法 JWT 或调整安全配置"
+    },
+    {
+      "case_id": "seller-service__disable__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "DELETE 实际返回 204 成功，用例期望 200/404 且要求 JSON 包装，与 REST 删除语义及无响应体惯例不符",
+      "suggestion": "将期望状态码改为 [204] 并移除 json_path_contains 断言"
+    },
+    {
+      "case_id": "seller-service__disable__ai-06",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "DELETE 实际返回 204 成功，用例期望 200 且断言 success 字段，属于期望口径错误",
+      "suggestion": "期望改为 204 并去掉对响应体 success 字段的断言"
+    },
+    {
+      "case_id": "seller-service__apply__ai-02",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "缺少必填字段的请求在到达校验前被 401 拦截，响应体为 {code,status}，说明鉴权先于参数校验",
+      "suggestion": "为负向校验用例提供合法凭证，或确认该接口应允许匿名访问"
+    },
+    {
+      "case_id": "seller-service__apply__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "边界超长请求返回 401 而非 400，鉴权拦截发生在参数校验之前",
+      "suggestion": "补充合法 JWT 后重跑，或调整接口安全策略使校验先执行"
+    },
+    {
+      "case_id": "seller-service__apply__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "空请求体返回 401，说明未认证拦截先于请求体校验",
+      "suggestion": "用例携带合法凭证，或确认入驻接口是否应免鉴权"
+    },
+    {
+      "case_id": "seller-service__apply__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "合法边界请求返回 401，用例未提供认证信息",
+      "suggestion": "在用例中补充合法 JWT 或修正接口鉴权配置"
+    },
+    {
+      "case_id": "seller-service__create_1__ai-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.6,
+      "reason": "创建 Listing 返回 400 且响应含 details 校验明细，疑似请求体字段缺失或与当前数据状态不匹配",
+      "suggestion": "检查用例请求体必填字段与 details 中的校验错误，补齐后重跑"
+    },
+    {
+      "case_id": "seller-service__me__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "携带合法 JWT 仍返回 401，响应体为 {code,status}，疑似 token 未被网关/服务识别或角色不匹配",
+      "suggestion": "核对 JWT 签发方、密钥与 seller-service 鉴权配置，确认 token 有效且角色正确"
+    },
+    {
+      "case_id": "seller-service__me__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "期望 404 实际 401，认证未通过导致无法进入档案不存在分支",
+      "suggestion": "先修复 JWT 认证问题，再验证卖家档案不存在的 404 场景"
+    },
+    {
+      "case_id": "seller-service__me__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "携带合法 JWT 查询当前卖家仍返回 401，认证环节失败",
+      "suggestion": "检查 token 传递方式（Header 名称/前缀）与服务端鉴权配置"
+    },
+    {
+      "case_id": "seller-service__adminUpdate__ai-02",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "管理员更新接口返回 401，用例未携带管理员角色凭证",
+      "suggestion": "为管理员接口用例补充 ADMIN 角色 JWT"
+    },
+    {
+      "case_id": "seller-service__adminUpdate__ai-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "管理员更新成功用例返回 401，缺少管理员认证信息",
+      "suggestion": "在用例中注入管理员 JWT 后重跑"
+    },
+    {
+      "case_id": "seller-service__adminUpdate__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非法类型参数返回 401 而非 400，鉴权拦截先于参数校验",
+      "suggestion": "补充管理员凭证，使请求进入参数校验阶段"
+    },
+    {
+      "case_id": "seller-service__adminUpdate__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非法枚举值返回 401 而非 400，认证未通过",
+      "suggestion": "为用例提供 ADMIN 角色 JWT 后重跑"
+    },
+    {
+      "case_id": "seller-service__adminUpdate__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "PATCH /api/sellers/admin/1 需要管理员鉴权，用例未携带凭证导致 401，而非进入请求体校验",
+      "suggestion": "为用例补充管理员 token/角色后再断言空请求体返回 400"
+    },
+    {
+      "case_id": "seller-service__forSeller__ai-01",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "系统按统一 ApiResponse 惯例以 200 包装业务错误，用例硬编码期望 404",
+      "suggestion": "改为断言 200 且 success=false、error.code 表示不存在"
+    },
+    {
+      "case_id": "seller-service__forSeller__ai-03",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "用例实际请求的是存在的卖家 1 且返回 200，期望 404 与请求数据不符",
+      "suggestion": "将路径改为负数 ID 并断言 200 包装或 400 校验错误"
+    },
+    {
+      "case_id": "seller-service__forSeller__ai-02",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非整数路径在鉴权层先被拦截返回 401，接口实际需要鉴权而非直接 400 校验",
+      "suggestion": "补充鉴权凭证后再验证路径参数类型校验返回 400"
+    },
+    {
+      "case_id": "seller-service__forSeller__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "用例实际请求卖家 1 返回 200，期望 404 与请求数据不符",
+      "suggestion": "将路径改为 0 并断言 200 包装或 400 校验错误"
+    },
+    {
+      "case_id": "seller-service__forSeller__ai-06",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "用例实际请求卖家 1 返回 200，期望 404 与请求数据不符",
+      "suggestion": "将路径改为超大整数并断言 200 包装或 400 校验错误"
+    },
+    {
+      "case_id": "seller-service__publicProfile__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非整数路径在鉴权层先被拦截返回 401，接口实际需要鉴权而非直接 400 校验",
+      "suggestion": "补充鉴权凭证后再验证路径参数类型校验返回 400"
+    },
+    {
+      "case_id": "seller-service__publicProfile__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "用例实际请求卖家 1 返回 200，期望 404 与请求数据不符",
+      "suggestion": "将路径改为负数 ID 并断言 200 包装或 400 校验错误"
+    },
+    {
+      "case_id": "seller-service__publicProfile__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "用例实际请求卖家 1 返回 200，期望 400 与请求数据不符",
+      "suggestion": "将路径改为溢出整数并断言 200 包装或 400 校验错误"
+    },
+    {
+      "case_id": "seller-service__publicListings__ai-02",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "系统按统一 ApiResponse 惯例以 200 包装业务错误，用例硬编码期望 404",
+      "suggestion": "改为断言 200 且 success=false、error.code 表示不存在"
+    },
+    {
+      "case_id": "seller-service__publicListings__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非数字路径在鉴权层先被拦截返回 401，接口实际需要鉴权而非直接 400 校验",
+      "suggestion": "补充鉴权凭证后再验证路径参数类型校验返回 400"
+    },
+    {
+      "case_id": "seller-service__publicListings__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "用例实际请求卖家 1 返回 200，期望 400/404 与请求数据不符",
+      "suggestion": "将路径改为 0 并断言 200 包装或 400 校验错误"
+    },
+    {
+      "case_id": "seller-service__publicListings__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.85,
+      "reason": "用例实际请求卖家 1 返回 200，期望 400/404 与请求数据不符",
+      "suggestion": "将路径改为负数 ID 并断言 200 包装或 400 校验错误"
+    },
+    {
+      "case_id": "seller-service__adminList__ai-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "管理员列表接口需要管理员角色鉴权，用例未携带凭证导致 401",
+      "suggestion": "为用例补充管理员 token/角色后断言 200 与 success/data"
+    },
+    {
+      "case_id": "seller-service__adminList__ai-02",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "管理员列表接口需要管理员角色鉴权，用例未携带凭证导致 401",
+      "suggestion": "为用例补充管理员 token/角色后断言 200 与 success/data"
+    },
+    {
+      "case_id": "seller-service__adminList__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "/api/sellers/admin 实际需要管理员鉴权，未带凭证返回 401，用例未按鉴权模型准备身份",
+      "suggestion": "在用例中补充管理员登录凭证或按实际安全配置调整预期"
+    },
+    {
+      "case_id": "seller-service__adminList__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "请求在参数校验前被鉴权拦截返回 401，用例未携带管理员凭证",
+      "suggestion": "先完成管理员鉴权再验证非法状态值的 400 校验"
+    },
+    {
+      "case_id": "seller-service__publicForProduct__ai-02",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "系统按统一 ApiResponse 惯例以 200 包装业务错误，用例期望 404",
+      "suggestion": "改为断言 200 且 success=false 及 error.code"
+    },
+    {
+      "case_id": "seller-service__publicForProduct__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "实际返回 200 成功包装，用例期望 404，属口径差异",
+      "suggestion": "按统一 ApiResponse 惯例调整断言为 200 并校验 data"
+    },
+    {
+      "case_id": "seller-service__publicForProduct__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非数字路径参数在类型转换前被鉴权拦截返回 401，用例未携带凭证",
+      "suggestion": "补充鉴权凭证后再验证 400 参数校验"
+    },
+    {
+      "case_id": "seller-service__publicForProduct__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "实际返回 200 成功包装，用例期望 400，属口径差异",
+      "suggestion": "按统一 ApiResponse 惯例调整断言为 200 并校验 data"
+    },
+    {
+      "case_id": "seller-service__forProduct__ai-02",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "系统以 200 包装业务错误，用例期望 404",
+      "suggestion": "改为断言 200 且 success=false 及 error.code"
+    },
+    {
+      "case_id": "seller-service__forProduct__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "非整数路径参数在类型转换前被鉴权拦截返回 401，用例未携带凭证",
+      "suggestion": "补充鉴权凭证后再验证 400 参数校验"
+    },
+    {
+      "case_id": "seller-service__forProduct__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "实际返回 200 成功包装，用例期望 400，属口径差异",
+      "suggestion": "按统一 ApiResponse 惯例调整断言为 200 并校验 data"
+    },
+    {
+      "case_id": "seller-service__forProduct__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "实际返回 200 成功包装，用例期望 400/404，属口径差异",
+      "suggestion": "按统一 ApiResponse 惯例调整断言为 200 并校验 data"
+    },
+    {
+      "case_id": "seller-service__listMine__ai-05",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "/api/listings/me 需要卖家登录态，用例未携带 JWT 导致 401",
+      "suggestion": "在用例中先登录卖家并携带 Authorization 头"
+    },
+    {
+      "case_id": "seller-service__bestForProducts__ai-03",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "该接口实际为公开接口无需鉴权，返回 200，用例期望 401 不符鉴权模型",
+      "suggestion": "移除未认证 401 断言，改为断言 200 成功包装"
+    },
+    {
+      "case_id": "seller-service__bestForProducts__ai-02",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.8,
+      "reason": "缺少参数请求被鉴权拦截返回 401，用例未携带凭证",
+      "suggestion": "补充鉴权凭证后再验证缺少必填参数的 400 校验"
+    },
+    {
+      "case_id": "seller-service__bestForProducts__ai-04",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.85,
+      "reason": "该接口为公开接口不校验 JWT，非法凭证仍返回 200，用例期望 401 不符鉴权模型",
+      "suggestion": "移除非法 JWT 401 断言或改测需要鉴权的接口"
+    },
+    {
+      "case_id": "seller-service__bestForProducts__ai-06",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.9,
+      "reason": "空数组参数实际返回 200 成功包装，用例期望 400，属口径差异",
+      "suggestion": "按统一 ApiResponse 惯例调整断言为 200 并校验 data"
+    },
+    {
+      "case_id": "user-service__register__auth-01",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.95,
+      "reason": "注册接口本身无需鉴权，无凭证返回201属正常行为，用例错误期望401",
+      "suggestion": "移除该用例的401期望，或改为验证注册接口无需鉴权即可访问"
+    },
+    {
+      "case_id": "user-service__refresh__positive-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.75,
+      "reason": "refresh 返回401且响应体为错误结构，说明用例未携带有效刷新令牌或令牌已失效",
+      "suggestion": "在用例前置步骤中先登录获取有效 refresh token 并注入请求"
+    },
+    {
+      "case_id": "user-service__register__positive-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.7,
+      "reason": "注册正向请求返回401，可能因用例未携带必要凭证或前置数据未准备",
+      "suggestion": "检查注册请求体与前置数据，确认接口实际鉴权要求后补充必要凭证"
+    },
+    {
+      "case_id": "user-service__register__ai-01",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.95,
+      "reason": "注册成功返回201且含 success/data，用例期望200属状态码口径差异",
+      "suggestion": "将期望状态码改为201或接受2xx状态类"
+    },
+    {
+      "case_id": "user-service__refresh__ai-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.75,
+      "reason": "refresh 返回401，用例使用的刷新令牌无效或已过期",
+      "suggestion": "通过登录接口动态获取刷新令牌后再执行 refresh 用例"
+    },
+    {
+      "case_id": "user-service__register__ai-04",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.95,
+      "reason": "密码下限注册成功返回201，用例期望200属状态码口径差异",
+      "suggestion": "将期望状态码改为201或接受2xx状态类"
+    },
+    {
+      "case_id": "user-service__logout__ai-01",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.95,
+      "reason": "登出成功返回204无响应体，用例期望200及 success 字段不符",
+      "suggestion": "将期望状态码改为204并移除对 success 字段的断言"
+    },
+    {
+      "case_id": "user-service__register__ai-06",
+      "classification": "AUTH_MODEL",
+      "confidence": 0.95,
+      "reason": "注册接口无需 JWT 鉴权，无凭证返回201属正常行为",
+      "suggestion": "删除该鉴权用例或改为验证注册接口无需鉴权"
+    },
+    {
+      "case_id": "user-service__logout__ai-05",
+      "classification": "EXPECTATION_ISSUE",
+      "confidence": 0.95,
+      "reason": "重复登出幂等返回204，用例期望200及 success 字段不符",
+      "suggestion": "将期望状态码改为204并移除对 success 字段的断言"
+    },
+    {
+      "case_id": "user-service__login__ai-01",
+      "classification": "DATA_STATE",
+      "confidence": 0.75,
+      "reason": "登录返回401，用例使用的邮箱密码账号不存在或密码不匹配",
+      "suggestion": "在用例前置步骤中先注册该账号或使用已存在的测试账号数据"
+    }
+  ]
+}
