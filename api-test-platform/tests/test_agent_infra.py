@@ -37,6 +37,7 @@ def test_load_builtin_skill():
     assert s.terminal_tool == "submit_case"
     assert s.output_validator in VALIDATORS
     assert "禁止编造" in s.instructions          # 不编造纪律必须写进 instructions
+    assert "禁止继续更换关键词反复检索" in s.instructions   # Phase 19 盲搜止损纪律
 
 
 def test_load_missing_skill_raises():

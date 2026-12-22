@@ -53,7 +53,9 @@ def test_eval_clean_run_scores_full_marks():
     assert m["tool_argument_validity"] == 100.0
     assert m["tool_call_efficiency"] == 100.0
     assert m["hallucination_rate"] == 0.0
+    assert m["grounded_rate"] == 100.0
     assert m["avg_tokens_per_task"] == 15.0
+    assert "p95_llm_latency_ms" in m       # 观测：LLM 调用耗时与工具耗时分开统计
 
 
 def test_eval_detects_repeated_calls_and_hallucination():
@@ -72,6 +74,7 @@ def test_eval_detects_repeated_calls_and_hallucination():
     }
     rep = evaluate([rec], _EPS)
     assert rep["metrics"]["hallucination_rate"] == 100.0
+    assert rep["metrics"]["grounded_rate"] == 0.0
     assert rep["metrics"]["tool_call_efficiency"] == 0.0
     assert rep["metrics"]["p95_tool_latency_ms"] == 12.0
 

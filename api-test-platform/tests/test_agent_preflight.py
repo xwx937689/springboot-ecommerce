@@ -7,7 +7,8 @@ from types import SimpleNamespace
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent.cli import filter_api_queue
-from agent.preflight import _parse_verdict, classify
+from agent.preflight import (CLASSIFIER_VERSION, PROMPT_SYSTEM, _parse_verdict,
+                             cache_key, classify)
 
 _TP_DOC = {"id": "TP-001", "kind": "positive", "title": "正向：用例清单中包含开单用例"}
 _TP_API = {"id": "TP-002", "kind": "exception", "title": "异常：重复提交订单应只生成一笔"}
@@ -55,8 +56,8 @@ def test_classify_judges_and_caches(tmp_path):
     assert cache["TP-002"]["domain"] == "api"
     assert len(client.calls) == 2
     loaded = json.loads((tmp_path / "d.json").read_text(encoding="utf-8"))
-    # v2 缓存键绑定内容 hash，键为 v2: 前缀而非 TP ID；返回值仍按 tp_id 索引
-    assert all(k.startswith("v2:") for k in loaded)
+    # 缓存键绑定内容 hash + 分类器版本，键为 <版本>: 前缀而非 TP ID；返回值仍按 tp_id 索引
+    assert all(k.startswith(f"{CLASSIFIER_VERSION}:") for k in loaded)
     assert set(v["tp_id"] for v in loaded.values()) == {"TP-001", "TP-002"}
 
 
@@ -100,4 +101,40 @@ def test_filter_verdict_loses_to_product_domain():
     verdicts = {"TP-X": {"domain": "doc_spec", "reason": "误判"}}
     kept, _ = filter_api_queue(queue, tps, verdicts)
     assert len(kept) == 1
+
+
+# ---------- Phase 19 实弹复盘：分类判据 + 缓存键版本化 ----------
+
+def test_prompt_has_doc_metadata_rule():
+    # 实弹教训（Phase 19）：PRD 元数据字段（版本号/审核人/变更内容）被判 api 导致 5 条盲搜烧 token
+    assert "doc_spec" in PROMPT_SYSTEM and "版本号" in PROMPT_SYSTEM
+    assert "一律归 doc_spec" in PROMPT_SYSTEM
+    assert "变更记录" in PROMPT_SYSTEM and "审核人" in PROMPT_SYSTEM
+
+
+def test_prompt_has_data_layer_external_system_rule():
+    # 实弹教训（Phase 19 二轮）：OMS 渠道流转/渠道清单/对账字段被误判 api，模型无接口可依硬写占位
+    assert "一律归 data_layer" in PROMPT_SYSTEM
+    assert "OMS" in PROMPT_SYSTEM and "渠道" in PROMPT_SYSTEM and "对账" in PROMPT_SYSTEM
+
+
+def test_cache_key_includes_classifier_version():
+    tp = {"id": "TP-1", "kind": "positive", "title": "x"}
+    assert cache_key(tp, "v1") == cache_key(tp, "v1")
+    assert cache_key(tp, "v1", "v2") != cache_key(tp, "v1", CLASSIFIER_VERSION)
+    assert cache_key(tp, "v1").startswith(f"{CLASSIFIER_VERSION}:")
+
+
+def test_parse_verdict_ui_domain_valid():
+    # Phase 19 三轮实弹：前端样式类 TP（页面红字呈现）不是 API 测试点
+    assert _parse_verdict('{"domain": "ui", "reason": "页面样式"}') == {
+        "domain": "ui", "reason": "页面样式"}
+
+
+def test_filter_skips_ui_domain():
+    tps = {"TP-U": {"id": "TP-U", "title": "金额字段以红字样式呈现"}}
+    queue = [{"case_id": "TC-1", "tp_id": "TP-U"}]
+    verdicts = {"TP-U": {"domain": "ui", "reason": "前端样式"}}
+    kept, skipped = filter_api_queue(queue, tps, verdicts)
+    assert kept == [] and skipped["ui"] == 1
 

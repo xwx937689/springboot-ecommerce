@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from datetime import datetime, timezone
 
@@ -39,6 +40,25 @@ _RETRYABLE_MARKS = (
     "500", "502", "503", "504", "remoteprotocolerror", "temporarily",
     "overloaded", "service unavailable",
 )
+_PATH_RE = re.compile(r"/(?:api|v\d)/[A-Za-z0-9_/{}\-]+")
+
+
+def _check_grounding(payload: dict, registry: ToolRegistry) -> str | None:
+    """接地校验：steps 必须至少引用 1 个契约内真实接口路径，禁止占位描述/编造路径。
+
+    registry.state["interface_paths"] 由 build_registry 注入；无该键（通用测试场景）跳过。
+    """
+    known = registry.state.get("interface_paths")
+    if not known:
+        return None
+    cited = set(_PATH_RE.findall(" ".join(str(s) for s in payload.get("steps", []))))
+    if not cited:
+        return ("steps 必须写出至少一个真实接口路径（如 GET /api/orders），"
+                "不能只写「调用订单查询接口」这类描述名")
+    unknown = sorted(cited - set(known))
+    if unknown:
+        return f"steps 引用了契约中不存在的接口路径: {', '.join(unknown)}"
+    return None
 
 
 def _classify_llm_error(exc: Exception) -> str:
@@ -249,6 +269,8 @@ def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
                 err = None if isinstance(payload, dict) else "submit 载荷不是合法 JSON 对象"
                 if err is None:
                     err = validator(payload)
+                if err is None:
+                    err = _check_grounding(payload, registry)
             if accepted is not None:
                 err = err or "本批已有合法 submit_case，忽略重复提交"
             if err:

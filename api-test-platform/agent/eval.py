@@ -42,9 +42,10 @@ def evaluate(records: list[dict], endpoints: dict | None = None) -> dict:
     if endpoints:
         valid_paths = {ep.get("path", "") for ep in flat_endpoints(endpoints)}
 
-    filled = arg_ok = eff_ok = halluc = recovered = 0
+    filled = arg_ok = eff_ok = halluc = recovered = grounded = 0
     tokens = 0
     latencies: list[float] = []
+    llm_latencies: list[float] = []
     for r in records:
         if r.get("status") == "filled":
             filled += 1
@@ -58,6 +59,8 @@ def evaluate(records: list[dict], endpoints: dict | None = None) -> dict:
         if valid_paths:
             cited = _extract_paths(r)
             halluc += int(bool(cited - valid_paths))
+            # grounded = 步骤至少引用 1 个真实契约路径且无幻觉（堵"零引用→幻觉率0"盲区）
+            grounded += int(bool(cited) and not (cited - valid_paths))
         had_error = any(mark in str(e.get("result", ""))
                         for e in events for mark in ("[REJECTED]", "[ERROR]"))
         recovered += int(had_error and r.get("status") == "filled")
@@ -65,9 +68,14 @@ def evaluate(records: list[dict], endpoints: dict | None = None) -> dict:
         tokens += int(usage.get("prompt_tokens", 0)) + int(usage.get("completion_tokens", 0))
         latencies.extend(float(e.get("duration_ms", 0.0)) for e in events
                          if e.get("duration_ms"))
+        llm_latencies.extend(
+            float(t.get("duration_ms", 0.0)) for t in r.get("trace", [])
+            if t.get("tool") == "(llm_call)" and t.get("duration_ms"))
 
-    latencies.sort()
-    p95 = latencies[min(len(latencies) - 1, int(len(latencies) * 0.95))] if latencies else 0.0
+    def _p95(vals: list[float]) -> float:
+        vals = sorted(vals)
+        return vals[min(len(vals) - 1, int(len(vals) * 0.95))] if vals else 0.0
+
     pct = lambda k: round(k / n * 100, 1)
     return {
         "attempted": n,
@@ -76,13 +84,16 @@ def evaluate(records: list[dict], endpoints: dict | None = None) -> dict:
             "tool_argument_validity": pct(arg_ok),
             "tool_call_efficiency": pct(eff_ok),
             "hallucination_rate": pct(halluc) if valid_paths else None,
+            "grounded_rate": pct(grounded) if valid_paths else None,
             "recovery_rate": pct(recovered),
             "avg_tokens_per_task": round(tokens / n, 1),
-            "p95_tool_latency_ms": round(p95, 1),
+            "p95_tool_latency_ms": round(_p95(latencies), 1),
+            "p95_llm_latency_ms": round(_p95(llm_latencies), 1),
         },
         "counts": {"filled": filled, "failed": n - filled,
                    "arg_errors": n - arg_ok, "repeated_calls": n - eff_ok,
-                   "hallucinated": halluc, "recovered": recovered},
+                   "hallucinated": halluc, "recovered": recovered,
+                   "ungrounded": (n - grounded) if valid_paths else None},
     }
 
 

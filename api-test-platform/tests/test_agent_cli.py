@@ -30,7 +30,7 @@ def test_doc_spec_filtered():
 def test_mixed_queue_filtered_with_breakdown():
     kept, skipped = filter_api_queue(_queue("TP-001", "TP-002", "TP-003"), _TPS)
     assert [c["tp_id"] for c in kept] == ["TP-001"]
-    assert skipped == {"doc_spec": 1, "data_layer": 1}
+    assert skipped == {"doc_spec": 1, "data_layer": 1, "ui": 0}
 
 
 def test_pre_tagged_domain_respected():

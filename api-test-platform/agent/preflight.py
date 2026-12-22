@@ -21,15 +21,29 @@ import json
 import os
 from pathlib import Path
 
-DOMAINS = ("api", "doc_spec", "data_layer")
-FILTERABLE = {"doc_spec", "data_layer"}   # 只有这两类参与队列过滤
+DOMAINS = ("api", "doc_spec", "data_layer", "ui")
+FILTERABLE = {"doc_spec", "data_layer", "ui"}   # 只有这三类参与队列过滤
+CLASSIFIER_VERSION = "v5"                 # 分类判据版本：改 PROMPT 必须升版本（缓存自动失效）
 
 PROMPT_SYSTEM = (
-    "你是需求测试点的适用域分类器。给定测试点，判断其验证对象属于：\n"
-    "api=系统行为（可映射到 HTTP 接口的请求/响应验证）；\n"
-    "doc_spec=检查需求文档自身（章节内容/清单/矩阵/术语/表格条目是否齐备）；\n"
-    "data_layer=后端数据加工一致性（无直接接口出口）。\n"
-    '只输出一个 JSON 对象，格式：{"domain": "api|doc_spec|data_layer", "reason": "一句话依据"}'
+    "你是需求测试点的适用域分类器。背景：当前接口库是电商系统的 HTTP API（auth/cart/order/"
+    "product/inventory/coupon 等）。给定测试点，判断其验证对象属于：\n"
+    "api=电商系统 HTTP 接口的请求/响应行为（如登录、下单、加购、库存扣减、优惠券校验）；\n"
+    "doc_spec=检查需求文档自身（文档元数据/表格条目：版本号、创建日期、审核人、"
+    "最后修改时间、变更记录/变更日志、章节清单/矩阵/术语条目是否齐备）；\n"
+    "ui=前端页面呈现/样式/布局/文案（如「字段以红字样式呈现」「页面显示金额」），"
+    "接口自动化无法断言，属 UI 测试范畴；\n"
+    "data_layer=后端数据加工一致性（无直接接口出口：OMS 等上下游系统的数据链路、"
+    "渠道号流转/重编号、渠道清单治理、支付行/对账字段、数据补齐）。\n"
+    "判据 1：若测试点要验证的字段属于需求文档自身的元数据或清单条目"
+    "（如「版本号字段的值为迭代 11」「审核人为张三」「变更内容为空」），"
+    "一律归 doc_spec，即使它看起来像「字段值校验」——它不是系统接口响应字段。\n"
+    "判据 2：若验证对象是 OMS/财务等外部系统的数据流转、渠道号（channelId/num）重发、"
+    "渠道清单配置、对账/支付行字段等——当前电商 HTTP API 无对应接口出口——"
+    "一律归 data_layer，不要因为「可映射到订单查询接口」就归 api。\n"
+    "判据 3：若验证对象是页面渲染样式/颜色/布局/文案呈现（如「红字样式呈现」），"
+    "归 ui。\n"
+    '只输出一个 JSON 对象，格式：{"domain": "api|doc_spec|data_layer|ui", "reason": "一句话依据"}'
 )
 
 
@@ -48,19 +62,21 @@ def _parse_verdict(raw: str) -> dict | None:
     return obj
 
 
-def cache_key(tp: dict, source_version: str = "") -> str:
-    """缓存键 = SHA256(tp_id + kind + title + 源版本)，内容/版本变化自动失效。"""
+def cache_key(tp: dict, source_version: str = "",
+              classifier_version: str = CLASSIFIER_VERSION) -> str:
+    """缓存键 = SHA256(tp_id + kind + title + 源版本 + 分类器版本)，任一变化自动失效。"""
     payload = "|".join((str(tp.get("id", "")), str(tp.get("kind", "")),
-                        str(tp.get("title", "")), str(source_version)))
-    return "v2:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
+                        str(tp.get("title", "")), str(source_version),
+                        str(classifier_version)))
+    return f"{classifier_version}:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
 
 
 def classify(tps: list[dict], client, cache_path: Path,
              limit: int | None = None, source_version: str = "") -> dict:
     """对未分类的 TP 逐条做预检，结果并入缓存并原子落盘。返回 {tp_id: verdict}。
 
-    已在缓存中（内容 Hash 一致）的 TP 直接复用（零成本）；limit 控制单次实弹预算。
-    任何异常/不可解析 -> 该 TP 记 api 放行（宁漏勿误，且失败原因入档可审计）。
+    已在缓存中（内容/源版本/分类器版本 Hash 一致）的 TP 直接复用（零成本）；
+    limit 控制单次实弹预算。任何异常/不可解析 -> 该 TP 记 api 放行（宁漏勿误，且失败原因入档可审计）。
     """
     cache: dict = {}
     if cache_path.exists():

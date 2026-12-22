@@ -68,6 +68,8 @@ def build_registry(product: dict, endpoints: dict, examples: list[dict],
     eps: list[dict] = [
         ep for svc in endpoints.get("services", []) for ep in svc.get("endpoints", [])
     ]
+    # 契约路径清单：runner 的 grounding 校验用（steps 引用路径必须 ⊆ 契约，禁编造）
+    reg.state["interface_paths"] = {ep.get("path", "") for ep in eps if ep.get("path")}
 
     def h_lookup_interfaces(args: dict) -> str:
         kw = str(args.get("keyword", "")).strip().lower()
@@ -79,7 +81,9 @@ def build_registry(product: dict, endpoints: dict, examples: list[dict],
                       + str(ep.get("summary") or "")).lower()
         ]
         if not hits:
-            return f"接口库中没有匹配「{args.get('keyword')}」的接口（共 {len(eps)} 个可查）。"
+            return (f"接口库中没有匹配「{args.get('keyword')}」的接口（共 {len(eps)} 个可查）。"
+                    "停止更换关键词反复检索：请直接使用上下文中的候选接口提交 submit_case；"
+                    "确无可用接口时也须提交并在 notes 说明不可测原因。")
         shown = hits[:_MAX_EP_SHOWN]
         more = (f"\n（共 {len(hits)} 个命中，仅显示前 {len(shown)} 个）"
                 if len(hits) > len(shown) else "")

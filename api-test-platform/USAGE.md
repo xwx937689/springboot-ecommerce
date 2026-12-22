@@ -120,6 +120,8 @@ git push origin v0.1.2
 | 断点续跑（从 running 会话恢复） | `python -m agent.cli --resume` |
 | 控轮数/超时/重试 | `python -m agent.cli --max-turns 8 --deadline 120 --max-retries 2` |
 | Agent 行为离线评测 | `python -m agent.eval --records artifacts/agent-cases.json --endpoints artifacts/endpoints.json` |
+| Agent 预检域分类（v5：api/doc_spec/data_layer/ui） | `python -m agent.cli --preflight --preflight-limit 73 --limit 0`（缓存 `artifacts/tp-domains.json`） |
+| Agent 产出接地校验 | steps 必须至少引用 1 个契约内 `/api/...` 路径，否则 `[REJECTED]` 打回重写（见 `phase19-agent-eval.md`） |
 
 > `generator/cli.py --mode agent` 是 Phase 5 双模式对照实验的**历史基线**，
 > 保留用于复现"workflow 胜出"的结论；日常工作用默认 prompt 模式，

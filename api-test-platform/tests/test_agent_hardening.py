@@ -198,6 +198,31 @@ def test_duplicate_terminal_in_same_batch_rejected():
     assert any("忽略重复提交" in t["result"] for t in result["trace"])
 
 
+# ---------- P0: 接地校验（steps 必须引用契约内真实路径） ----------
+
+def test_submit_without_interface_path_rejected():
+    client = _FakeClient([
+        _reply(tool_calls=[_tc("c1", "submit_case", preconditions="已登录",
+                               steps=["调用渠道清单查询接口获取数据"],
+                               expected_results="返回 200")]),
+        _reply(tool_calls=[_tc("c2", "submit_case", **_VALID)]),
+    ])
+    result = _run(client)
+    assert result["status"] == "filled"
+    assert any("真实接口路径" in t["result"] for t in result["trace"])
+
+
+def test_submit_with_unknown_path_rejected():
+    bad = dict(_VALID, steps=["调用 POST /api/ghost 提交"])
+    client = _FakeClient([
+        _reply(tool_calls=[_tc("c1", "submit_case", **bad)]),
+        _reply(tool_calls=[_tc("c2", "submit_case", **_VALID)]),
+    ])
+    result = _run(client)
+    assert result["status"] == "filled"
+    assert any("/api/ghost" in t["result"] for t in result["trace"])
+
+
 # ---------- P1: preflight 缓存失效（内容 / 源版本） ----------
 
 def test_preflight_cache_invalidates_on_content_or_version_change(tmp_path):

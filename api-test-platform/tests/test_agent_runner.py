@@ -49,9 +49,14 @@ _VALID = {"preconditions": "购物车中已有商品且已登录",
 
 
 def _harness() -> tuple:
-    eps = {"services": [{"service": "order-service", "endpoints": [
-        {"service": "order-service", "tag": "order-controller", "method": "POST",
-         "path": "/api/orders", "auth": "jwt", "summary": "下单", "request_body": None}]}]}
+    eps = {"services": [
+        {"service": "order-service", "endpoints": [
+            {"service": "order-service", "tag": "order-controller", "method": "POST",
+             "path": "/api/orders", "auth": "jwt", "summary": "下单", "request_body": None}]},
+        {"service": "cart-service", "endpoints": [
+            {"service": "cart-service", "tag": "cart-controller", "method": "POST",
+             "path": "/api/cart/items", "auth": "jwt", "summary": "加购", "request_body": None}]},
+    ]}
     return build_registry({}, eps, []), load_skill("testcase-generation")
 
 

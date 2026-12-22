@@ -53,7 +53,7 @@ def filter_api_queue(pending: list[dict], tp_by_id: dict,
     tokens 纯浪费；doc_spec 类本质是文档质量检查，不是接口测试。
     """
     verdicts = verdicts or {}
-    kept, skipped = [], {"doc_spec": 0, "data_layer": 0}
+    kept, skipped = [], {"doc_spec": 0, "data_layer": 0, "ui": 0}
     for c in pending:
         tp = tp_by_id.get(c.get("tp_id"), {})
         v = verdicts.get(c.get("tp_id")) or {}
@@ -156,9 +156,8 @@ def main(argv: list[str] | None = None) -> int:
     pending, skipped_by_domain = filter_api_queue(pending, tp_by_id, verdicts)
     total_skipped = sum(skipped_by_domain.values())
     if total_skipped:
-        print(f"[FILTER] 非 api 域 TP 跳过 {total_skipped} 条"
-              f"（doc_spec={skipped_by_domain['doc_spec']}, "
-              f"data_layer={skipped_by_domain['data_layer']}）")
+        detail = ", ".join(f"{k}={v}" for k, v in skipped_by_domain.items() if v)
+        print(f"[FILTER] 非 api 域 TP 跳过 {total_skipped} 条（{detail}）")
 
     all_eps = flat_endpoints(endpoints)
     batch = pending[: max(args.limit, 0)]

@@ -55,6 +55,12 @@ def test_lookup_no_hit_is_message_not_error():
     assert "没有匹配" in text and "[ERROR]" not in text
 
 
+def test_lookup_no_hit_carries_stop_searching_hint():
+    # Phase 19 实弹教训：无命中原文本不阻止模型换词盲搜（7/8 卡满 max_turns）
+    text = _reg().dispatch("lookup_interfaces", json.dumps({"keyword": "不存在的业务"}))
+    assert "停止更换关键词" in text and "submit_case" in text
+
+
 def test_lookup_empty_keyword_contained():
     assert _reg().dispatch("lookup_interfaces",
                            json.dumps({"keyword": ""})).startswith("[ERROR]")
