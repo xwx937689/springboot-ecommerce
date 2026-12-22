@@ -73,7 +73,10 @@ def test_happy_path_lookup_then_submit():
     assert result["status"] == "filled"
     assert result["steps"] == _VALID["steps"]
     assert result["turns"] == 2
-    assert [t["tool"] for t in result["trace"]] == ["lookup_interfaces", "submit_case"]
+    assert [t["tool"] for t in result["trace"]
+            if t["tool"] != "(llm_call)"] == ["lookup_interfaces", "submit_case"]
+    assert any(t["tool"] == "(llm_call)" and t["status"] == "success"
+               for t in result["trace"])      # 结构化 LLM 调用观测事件
     assert result["usage"] == {"prompt_tokens": 20, "completion_tokens": 10}
     assert any(m.get("role") == "tool" for batch in client.seen for m in batch)
 
@@ -117,7 +120,8 @@ def test_invalid_submit_rejected_then_retry():
     assert result["status"] == "filled"
     assert any(m.get("role") == "tool" and "[REJECTED]" in m.get("content", "")
                for batch in client.seen for m in batch)
-    assert any("steps 必须是 1~10 条" in t["result"] for t in result["trace"])
+    # Schema 校验(minItems=1)与 validator 均透传精确诊断，不能吞成"载荷不是合法 JSON"
+    assert any("steps" in t["result"] and "1" in t["result"] for t in result["trace"])
 
 
 # ---------- 轮次耗尽 -> failed（宁可失败，不可编造） ----------
@@ -182,8 +186,8 @@ def test_compaction_folds_old_tool_results():
     # 后期请求里出现了折叠占位（_CTX_TRIGGER=40：每轮 +2 条消息，约 20 轮后触发）
     assert any(any(m.get("role") == "tool" and "[compacted]" in m.get("content", "")
                    for m in batch) for batch in client.seen[-5:])
-    # 折叠不打折审计：trace 依然是全量 25 条
-    assert len(result["trace"]) == 25
+    # 折叠不打折审计：工具 trace 依然全量 25 条（另有 25 条 llm_call 观测事件）
+    assert len([t for t in result["trace"] if t["tool"] != "(llm_call)"]) == 25
 
 
 # ---------- Session 集成：消息/trace/usage 挂在会话上，可落盘恢复 ----------

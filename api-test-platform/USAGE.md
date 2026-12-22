@@ -116,7 +116,10 @@ git push origin v0.1.2
 
 | 想做什么 | 命令 |
 |---|---|
-| Agent 补全缺失用例 | `python -m agent.cli`（走 Skill 白名单 + 权限闸门，产物 `artifacts/agent-cases.json`） |
+| Agent 补全缺失用例 | `python -m agent.cli`（双层权限 + 异常重试 + 断点落盘，产物 `artifacts/agent-cases.json`） |
+| 断点续跑（从 running 会话恢复） | `python -m agent.cli --resume` |
+| 控轮数/超时/重试 | `python -m agent.cli --max-turns 8 --deadline 120 --max-retries 2` |
+| Agent 行为离线评测 | `python -m agent.eval --records artifacts/agent-cases.json --endpoints artifacts/endpoints.json` |
 
 > `generator/cli.py --mode agent` 是 Phase 5 双模式对照实验的**历史基线**，
 > 保留用于复现"workflow 胜出"的结论；日常工作用默认 prompt 模式，

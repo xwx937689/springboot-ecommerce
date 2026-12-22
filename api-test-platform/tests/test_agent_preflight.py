@@ -55,7 +55,9 @@ def test_classify_judges_and_caches(tmp_path):
     assert cache["TP-002"]["domain"] == "api"
     assert len(client.calls) == 2
     loaded = json.loads((tmp_path / "d.json").read_text(encoding="utf-8"))
-    assert loaded == cache
+    # v2 缓存键绑定内容 hash，键为 v2: 前缀而非 TP ID；返回值仍按 tp_id 索引
+    assert all(k.startswith("v2:") for k in loaded)
+    assert set(v["tp_id"] for v in loaded.values()) == {"TP-001", "TP-002"}
 
 
 def test_classify_cache_reuse_zero_cost(tmp_path):

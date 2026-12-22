@@ -6,14 +6,21 @@
   每轮前过上下文折叠；每次工具调用前过 PermissionPolicy；每次调用进 trace。
 
 异常路径全部收敛，不炸循环：
+  - LLM 网络异常 / 429 / 5xx -> 分类后指数退避重试，耗尽返回 status=error；
+  - 任务级 deadline 超时 -> status=failed（不无限烧 token）；
   - 纯文本回复（没调工具）-> nudge，引导走 terminal 工具；
   - 权限拒绝 -> [DENIED] 喂回模型 + 留痕（拒绝也是审计事件）；
   - terminal 载荷不合法 -> [REJECTED] 打回，模型可重写；
   - 轮次耗尽 -> status=failed（宁可失败，不可编造）。
+
+协议约束：同一批 tool_calls 全部产生对应 tool 消息后才允许 terminal 结束，
+绝不出现 assistant(tool_calls) 与 tool(tool_call_id) 不配对（OpenAI/DeepSeek 严格 400）。
 """
 from __future__ import annotations
 
 import json
+import time
+from datetime import datetime, timezone
 
 from .permissions import PermissionPolicy
 from .registry import ToolRegistry
@@ -21,9 +28,66 @@ from .session import Session
 from .skills import VALIDATORS, Skill
 
 MAX_TURNS_DEFAULT = 8    # 实弹复盘：成功案例均压线 6 轮提交，放宽到 8（4/5 失败中 3 条或可救回）
+MAX_RETRIES_DEFAULT = 2  # LLM 网络/限流异常重试次数（指数退避）
+RETRY_BASE_S = 0.5       # 退避基数：0.5s -> 1.0s -> 2.0s
 _RESULT_CUT = 2000       # 喂回模型的工具结果上限
 _CTX_TRIGGER = 40        # 消息数超过此值触发上下文折叠
 _CTX_KEEP = 16           # 折叠时保留最近的消息条数
+
+_RETRYABLE_MARKS = (
+    "429", "rate limit", "timeout", "timed out", "connection",
+    "500", "502", "503", "504", "remoteprotocolerror", "temporarily",
+    "overloaded", "service unavailable",
+)
+
+
+def _classify_llm_error(exc: Exception) -> str:
+    """LLM 异常粗分类：retryable（网络/超时/限流/5xx）vs fatal（鉴权/参数/上下文超限）。"""
+    text = f"{type(exc).__name__} {exc}".lower()
+    if any(m in text for m in _RETRYABLE_MARKS):
+        return "retryable"
+    return "fatal"
+
+
+def _trace_event(tool: str, args: str, result: str,
+                 status: str = "success", duration_ms: float = 0.0,
+                 retry_count: int = 0, model: str = "") -> dict:
+    """结构化审计事件：保留 tool/args/result 兼容旧消费方，补充观测字段。"""
+    return {
+        "tool": tool, "args": args[:200], "result": result[:200],
+        "status": status, "duration_ms": round(duration_ms, 1),
+        "retry_count": retry_count,
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "model": model,
+    }
+
+
+def _call_llm(client, messages: list[dict], tools: list[dict],
+              trace: list[dict], max_retries: int,
+              sleep_fn) -> dict:
+    """LLM 调用 + 分类重试。可重试异常指数退避，耗尽或致命异常返回 None 并留痕。"""
+    for attempt in range(max_retries + 1):
+        t0 = time.monotonic()
+        try:
+            msg = client.chat(messages, tools)
+            trace.append(_trace_event(
+                "(llm_call)", "", "ok", status="success",
+                duration_ms=(time.monotonic() - t0) * 1000,
+                retry_count=attempt, model=str(msg.get("_model", "")),
+            ))
+            return msg
+        except Exception as exc:
+            cls = _classify_llm_error(exc)
+            elapsed = (time.monotonic() - t0) * 1000
+            trace.append(_trace_event(
+                "(llm_call)", "", f"[{cls.upper()}] {type(exc).__name__}: {exc}",
+                status="error", duration_ms=elapsed, retry_count=attempt,
+            ))
+            if cls == "retryable" and attempt < max_retries:
+                sleep_fn(RETRY_BASE_S * (2 ** attempt))
+                continue
+            return None
+    return None
 
 
 def _compact_context(messages: list[dict]) -> list[dict]:
@@ -76,15 +140,27 @@ def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
                    permission: PermissionPolicy | None = None,
                    session: Session | None = None,
                    candidates: list[dict] | None = None,
-                   max_turns: int = MAX_TURNS_DEFAULT) -> dict:
+                   max_turns: int = MAX_TURNS_DEFAULT,
+                   max_retries: int = MAX_RETRIES_DEFAULT,
+                   deadline_s: float | None = None,
+                   sleep_fn=time.sleep) -> dict:
     """跑一个 TP 的生成循环。返回审计记录 dict（含 status/trace/usage）。
 
     session 传入时：消息/trace/usage 直接挂在 session 上（增量更新），
     调用方可在循环中途/结束后原子落盘，实现断点恢复与审计归档。
+    deadline_s：任务级墙钟截止时间（秒），防止单条用例无限烧 token。
     """
     if permission is None:
         permission = PermissionPolicy(allow=set(skill.tools) or None)
     validator = VALIDATORS[skill.output_validator]
+    # 第一层权限：Skill 装配期裁剪工具清单，模型看不到未授权工具
+    schemas = registry.schemas(allow=set(skill.tools) if skill.tools else None)
+    started = time.monotonic()
+    sid = session.id if session is not None else None
+
+    def _finish(status: str, **extra) -> dict:
+        return {"status": status, "trace": trace, "usage": usage,
+                "session_id": sid, **extra}
 
     if session is not None:
         messages = session.messages          # 消息队列归属会话：增量写入，落盘才有完整现场
@@ -105,8 +181,12 @@ def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
                                                        "completion_tokens": 0}
 
     for turn in range(1, max_turns + 1):
+        if deadline_s is not None and (time.monotonic() - started) > deadline_s:
+            return _finish("failed", reason=f"deadline({deadline_s}s) 超时", turns=turn - 1)
         messages = _compact_context(messages)
-        msg = client.chat(messages, registry.schemas())
+        msg = _call_llm(client, messages, schemas, trace, max_retries, sleep_fn)
+        if msg is None:
+            return _finish("error", reason="LLM 调用失败（重试耗尽或不可恢复异常）", turns=turn)
         usage_delta = msg.get("_usage") or {}
         for k in usage:
             usage[k] += usage_delta.get(k, 0)
@@ -121,65 +201,77 @@ def run_case_agent(tp: dict, ac_text: str, rule_texts: list[str],
         tool_calls = msg.get("tool_calls") or []
         if not tool_calls:
             # 没调工具：nudge 一次，不把纯文本当结论（防幻觉定稿）
-            trace.append({"tool": "(no tool)", "args": "",
-                          "result": (msg.get("content") or "")[:200]})
+            trace.append(_trace_event("(no tool)", "", msg.get("content") or ""))
             messages.append({"role": "user",
                              "content": "请改用 submit_case 工具提交，它是唯一的结束方式。"})
             continue
 
+        # 完整处理本批全部 tool_calls：每个都产生对应 tool 消息后才允许 terminal 结束，
+        # 保证 assistant(tool_calls) 与 tool(tool_call_id) 严格一一配对。
+        accepted: dict | None = None
         for tc in tool_calls:
             name = tc.get("function", {}).get("name", "")
             raw_args = tc.get("function", {}).get("arguments", "{}")
+            tc_id = tc.get("id", "")
+            t0 = time.monotonic()
+            spec = registry.get(name)
 
-            # 权限闸门：未授权不执行，[DENIED] 喂回模型并留痕
-            deny_reason = permission.check(name)
+            # 第二层权限：名字白名单 + 权限等级（执行时再校验一次）
+            deny_reason = permission.check(name, spec.permission if spec else None)
             if deny_reason:
                 result_text = f"[DENIED] {deny_reason}"
-                trace.append({"tool": name, "args": raw_args[:200], "result": result_text[:200]})
-                messages.append({"role": "tool", "tool_call_id": tc.get("id", ""),
+                trace.append(_trace_event(name, raw_args, result_text, status="denied",
+                                          duration_ms=(time.monotonic() - t0) * 1000))
+                messages.append({"role": "tool", "tool_call_id": tc_id,
                                  "content": result_text[:_RESULT_CUT]})
                 continue
 
             result_text = registry.dispatch(name, raw_args)
+            status = "error" if result_text.startswith("[ERROR]") else "success"
 
             if name != skill.terminal_tool:
-                trace.append({"tool": name, "args": raw_args[:200], "result": result_text[:200]})
-                messages.append({"role": "tool", "tool_call_id": tc.get("id", ""),
+                trace.append(_trace_event(name, raw_args, result_text, status=status,
+                                          duration_ms=(time.monotonic() - t0) * 1000))
+                messages.append({"role": "tool", "tool_call_id": tc_id,
                                  "content": result_text[:_RESULT_CUT]})
                 continue
 
-            # terminal 工具：校验结论必须进 trace（审计留痕不打折），打回原因同时喂回模型
-            try:
-                payload = json.loads(result_text)
-            except json.JSONDecodeError:
-                payload = None
-            err = None if isinstance(payload, dict) else "submit 载荷不是合法 JSON 对象"
-            if err is None:
-                err = validator(payload)
+            # terminal 工具：校验结论必须进 trace（审计留痕不打折），打回原因同时喂回模型。
+            # dispatch 的 Schema 校验错误是 [ERROR] 文本（非 JSON），必须原样透传给模型，
+            # 否则 json.loads 会把它吞成笼统的"载荷不是合法 JSON 对象"，模型失去修正依据。
+            if result_text.startswith("[ERROR]"):
+                payload, err = None, result_text.removeprefix("[ERROR] ").strip()
+            else:
+                try:
+                    payload = json.loads(result_text)
+                except json.JSONDecodeError:
+                    payload = None
+                err = None if isinstance(payload, dict) else "submit 载荷不是合法 JSON 对象"
+                if err is None:
+                    err = validator(payload)
+            if accepted is not None:
+                err = err or "本批已有合法 submit_case，忽略重复提交"
             if err:
-                trace.append({"tool": name, "args": raw_args[:200], "result": f"[REJECTED] {err}"})
-                messages.append({"role": "tool", "tool_call_id": tc.get("id", ""),
+                trace.append(_trace_event(name, raw_args, f"[REJECTED] {err}", status="rejected",
+                                          duration_ms=(time.monotonic() - t0) * 1000))
+                messages.append({"role": "tool", "tool_call_id": tc_id,
                                  "content": f"[REJECTED] {err}（请修正后重新提交）"})
                 continue
 
-            trace.append({"tool": name, "args": raw_args[:200], "result": "accepted"})
-            return {
-                "status": "filled",
-                "turns": turn,
-                "preconditions": payload["preconditions"].strip(),
-                "steps": [s.strip() for s in payload["steps"]],
-                "expected_results": payload["expected_results"].strip(),
-                "notes": str(payload.get("notes", "")).strip(),
-                "trace": trace,
-                "usage": usage,
-                "session_id": session.id if session is not None else None,
-            }
+            trace.append(_trace_event(name, raw_args, "accepted",
+                                      duration_ms=(time.monotonic() - t0) * 1000))
+            messages.append({"role": "tool", "tool_call_id": tc_id,
+                             "content": "accepted"})
+            accepted = payload
 
-    return {
-        "status": "failed",
-        "reason": f"max_turns({max_turns}) 耗尽，未收到合法 submit_case",
-        "turns": max_turns,
-        "trace": trace,
-        "usage": usage,
-        "session_id": session.id if session is not None else None,
-    }
+        if accepted is not None:
+            return _finish(
+                "filled", turns=turn,
+                preconditions=accepted["preconditions"].strip(),
+                steps=[s.strip() for s in accepted["steps"]],
+                expected_results=accepted["expected_results"].strip(),
+                notes=str(accepted.get("notes", "")).strip(),
+            )
+
+    return _finish("failed", reason=f"max_turns({max_turns}) 耗尽，未收到合法 submit_case",
+                   turns=max_turns)

@@ -101,7 +101,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--preflight-limit", type=int, default=None,
                     help="单次预检最多处理多少条未分类 TP（控实弹预算，结果缓存增量续跑）")
     ap.add_argument("--preflight-cache", default=str(root / "artifacts" / "tp-domains.json"),
-                    help="预检判定缓存（含 reason，可审计）")
+                    help="预检判定缓存（含 reason，绑定内容 hash，可审计）")
+    ap.add_argument("--max-turns", type=int, default=8, help="单条用例最大工具循环轮数")
+    ap.add_argument("--max-retries", type=int, default=2, help="LLM 可重试异常的最大退避次数")
+    ap.add_argument("--deadline", type=float, default=None,
+                    help="单条用例墙钟截止时间（秒），防无限烧 token")
+    ap.add_argument("--resume", action="store_true",
+                    help="从 running 状态的 Session 断点续跑（按 case_id 匹配）")
     args = ap.parse_args(argv)
 
     cases_doc = _load(Path(args.cases), "req-cases")
@@ -125,13 +131,16 @@ def main(argv: list[str] | None = None) -> int:
     examples = [{"title": c.get("title", ""), "gherkin": c["gherkin"]}
                 for c in cases_doc.get("cases", []) if c.get("gherkin")]
 
-    # harness 装配：Skill（职责+授权清单） -> ToolRegistry（工具实现） -> Permission（白名单）
+    # harness 装配：Skill（职责+授权清单） -> ToolRegistry（工具实现） -> Permission（双层权限）
+    # 第一层：registry.schemas(allow=skill.tools) 只向模型暴露授权工具；
+    # 第二层：PermissionPolicy 在 dispatch 前按名字+权限等级再拦一次。
     skill = load_skill(args.skill)
     registry = build_registry(product, endpoints, examples, skill_name=skill.name)
-    permission = PermissionPolicy(allow=set(skill.tools))
-    unauthorized = [t for t in registry.names() if t not in set(skill.tools)]
-    if unauthorized:
-        print(f"[WARN] Skill 未授权但已注册的工具（将被拒绝执行）: {unauthorized}")
+    source_version = str(product.get("product_sha256") or cases_doc.get("product_sha256") or "")
+    permission = PermissionPolicy(allow=set(skill.tools), scope=source_version[:12])
+    hidden = [t for t in registry.names() if t not in set(skill.tools)]
+    if hidden:
+        print(f"[PERMISSION] 已按 Skill 裁剪 {len(hidden)} 个未授权工具（模型不可见）: {hidden}")
 
     sessions_dir = Path(args.sessions_dir)
 
@@ -140,7 +149,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.preflight:
         from .preflight import classify as preflight_classify
         verdicts = preflight_classify(list(tp_by_id.values()), client,
-                                      Path(args.preflight_cache), args.preflight_limit)
+                                      Path(args.preflight_cache), args.preflight_limit,
+                                      source_version=source_version)
         n_judged = sum(1 for v in verdicts.values() if "预检失败" not in v.get("reason", ""))
         print(f"[PREFLIGHT] 已判定 {n_judged}/{len(tp_by_id)} 条（缓存 -> {args.preflight_cache}）")
     pending, skipped_by_domain = filter_api_queue(pending, tp_by_id, verdicts)
@@ -164,16 +174,27 @@ def main(argv: list[str] | None = None) -> int:
         tp = tp_by_id.get(case.get("tp_id"), {})
         ac = ac_by_id.get(case.get("ac_id"), {})
         rule_texts = [rule_by_id[r]["text"] for r in case.get("rule_ids", []) if r in rule_by_id]
-        # 每条用例一个 Session：消息/trace/usage 挂在会话上，结束后原子落盘（审计+可恢复）
-        session = Session(skill=skill.name,
-                          session_id=f"{case['id']}-{datetime.now(timezone.utc):%Y%m%d-%H%M%S}")
+        # 稳定会话文件名（case_id.json）：--resume 可加载 running 会话断点续跑
+        session_path = sessions_dir / f"{case['id']}.json"
+        resumed = False
+        if args.resume and session_path.exists():
+            candidate = Session.load(session_path)
+            if candidate.is_resumable():
+                session, resumed = candidate, True
+                print(f"  [RESUME] {case['id']} 从 {len(session.messages)} 条消息续跑")
+        if not resumed:
+            session = Session(skill=skill.name, session_id=case["id"])
+            session.meta.update({"case_id": case["id"], "tp_id": case.get("tp_id", "")})
         # 候选接口预筛：TP 标题+AC 文本对端点打分，top5 直接进初始上下文
         candidates = prescreen_endpoints(
             tp.get("title", "") + " " + ac.get("text", ""), all_eps)
         result = run_case_agent(tp, ac.get("text", ""), rule_texts,
                                 registry, client, skill, permission=permission,
-                                session=session, candidates=candidates)
-        session.save(sessions_dir / f"{session.id}.json")
+                                session=session, candidates=candidates,
+                                max_turns=args.max_turns, max_retries=args.max_retries,
+                                deadline_s=args.deadline)
+        session.mark(result["status"], turns=result.get("turns", 0))
+        session.save(session_path)
         for k in usage_total:
             usage_total[k] += result["usage"][k]
         record = {"case_id": case["id"], "tp_id": case.get("tp_id", ""), "title": case.get("title", ""),

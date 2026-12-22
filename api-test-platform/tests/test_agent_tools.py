@@ -95,7 +95,7 @@ def test_non_object_args_contained():
 def test_missing_required_contained():
     # 注册表层统一校验必填字段（原 ToolBox 没有这层）
     text = _reg().dispatch("lookup_interfaces", "{}")
-    assert text.startswith("[ERROR] 缺少必填参数")
+    assert text.startswith("[ERROR] 参数校验失败: 缺少必填参数")
 
 
 # ---------- ToolRegistry 基础机制 ----------

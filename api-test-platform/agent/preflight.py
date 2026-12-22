@@ -10,10 +10,13 @@
 纪律：
   - 解析失败/调用异常 -> 默认 api 放行（宁可进队列白跑，不可误杀真 TP）——宁漏勿误；
   - 判定带 reason 落盘缓存（原子写，可审计可复用），二次运行零成本增量；
+  - 缓存键绑定 TP 内容 + 需求源版本 Hash（v2:），PRD 改了 TP-001 的内容或版本后
+    自动失效重判，不再沿用旧 ID 的过期域分类；
   - 只有 doc_spec/data_layer 判定参与过滤，api 永不过滤。
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -45,11 +48,18 @@ def _parse_verdict(raw: str) -> dict | None:
     return obj
 
 
+def cache_key(tp: dict, source_version: str = "") -> str:
+    """缓存键 = SHA256(tp_id + kind + title + 源版本)，内容/版本变化自动失效。"""
+    payload = "|".join((str(tp.get("id", "")), str(tp.get("kind", "")),
+                        str(tp.get("title", "")), str(source_version)))
+    return "v2:" + hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
+
+
 def classify(tps: list[dict], client, cache_path: Path,
-             limit: int | None = None) -> dict:
+             limit: int | None = None, source_version: str = "") -> dict:
     """对未分类的 TP 逐条做预检，结果并入缓存并原子落盘。返回 {tp_id: verdict}。
 
-    已在缓存中的 TP 直接复用（零成本）；limit 控制单次实弹预算。
+    已在缓存中（内容 Hash 一致）的 TP 直接复用（零成本）；limit 控制单次实弹预算。
     任何异常/不可解析 -> 该 TP 记 api 放行（宁漏勿误，且失败原因入档可审计）。
     """
     cache: dict = {}
@@ -59,7 +69,10 @@ def classify(tps: list[dict], client, cache_path: Path,
         except json.JSONDecodeError:
             cache = {}                      # 缓存损坏则重建，不炸主流程
 
-    todo = [t for t in tps if t["id"] not in cache]
+    keys = {t["id"]: cache_key(t, source_version) for t in tps}
+    verdicts: dict = {t["id"]: cache[keys[t["id"]]]
+                      for t in tps if keys[t["id"]] in cache}
+    todo = [t for t in tps if t["id"] not in verdicts]
     if limit is not None:
         todo = todo[:max(limit, 0)]
 
@@ -72,14 +85,16 @@ def classify(tps: list[dict], client, cache_path: Path,
         except Exception:
             verdict = None
         if verdict is None:
-            cache[t["id"]] = {"domain": "api",
-                              "reason": "预检失败或不可解析，默认放行（宁漏勿误）"}
-        else:
-            cache[t["id"]] = verdict
+            verdict = {"domain": "api",
+                       "reason": "预检失败或不可解析，默认放行（宁漏勿误）"}
+        verdict["tp_id"] = t.get("id", "")
+        verdict["cache_key"] = keys[t["id"]]
+        cache[keys[t["id"]]] = verdict
+        verdicts[t["id"]] = verdict
 
     if todo:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
         tmp = Path(str(cache_path) + ".tmp")
         tmp.write_text(json.dumps(cache, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, cache_path)
-    return cache
+    return verdicts
