@@ -1,0 +1,980 @@
+{
+  "records": [
+    {
+      "case_id": "TC-019",
+      "tp_id": "TP-019",
+      "title": "正向：头结构层面可查询到商品原始金额、包装费原始金额、运费原始金额、整单优惠金额、抹零",
+      "status": "filled",
+      "trace": [
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 3284.5,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:10+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"订单详情 金额\"}",
+          "result": "精确关键词「订单详情 金额」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（car",
+          "status": "success",
+          "duration_ms": 0.8,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:10+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"order\"}",
+          "result": "[{\"service\": \"order-service\", \"method\": \"GET\", \"path\": \"/api/coupons/{id}\", \"auth\": \"jwt\", \"request_schema\": \"\"}, {\"service\": \"order-service\", \"method\": \"PUT\", \"path\": \"/api/coupons/{id}\", \"auth\": \"jw",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:10+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 1004.9,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:11+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"订单详情\"}",
+          "result": "精确关键词「订单详情」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（cart-c",
+          "status": "success",
+          "duration_ms": 2.4,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:11+00:00",
+          "model": ""
+        },
+        {
+          "tool": "search_examples",
+          "args": "{\"keyword\": \"订单金额 优惠 抹零\"}",
+          "result": "没有检索到风格参照用例，请按标准 Gherkin 自行组织。",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:11+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 2906.4,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:14+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "submit_case",
+          "args": "{\"preconditions\": \"已存在一个已登录的买家账号（jwt 有效）；商品目录中存在可售商品（含包装费与运费规则），且存在一张可用的整单优惠券；库存充足。\", \"steps\": [\"调用 POST /api/cart/items 将商品加入购物车，请求体包含 productId 与数量\", \"调用 GET /api/cart 确认购物车中商品、包装费、运费与优惠信息已生效\", \"调用 ",
+          "result": "accepted",
+          "status": "success",
+          "duration_ms": 0.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:14+00:00",
+          "model": ""
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 5260,
+        "completion_tokens": 643
+      },
+      "session_id": "TC-019",
+      "turns": 3,
+      "preconditions": "已存在一个已登录的买家账号（jwt 有效）；商品目录中存在可售商品（含包装费与运费规则），且存在一张可用的整单优惠券；库存充足。",
+      "steps": [
+        "调用 POST /api/cart/items 将商品加入购物车，请求体包含 productId 与数量",
+        "调用 GET /api/cart 确认购物车中商品、包装费、运费与优惠信息已生效",
+        "调用 POST /api/orders 提交下单，请求体包含购物车商品、收货信息与优惠券信息，记录返回的订单 id",
+        "调用 GET /api/orders/{id} 查询该订单详情，获取订单头结构（order header）金额字段",
+        "在返回的订单头结构中逐项读取并断言存在以下 10 个字段：商品原始金额、包装费原始金额、运费原始金额、整单优惠金额、抹零金额、商品优惠金额、包装费优惠金额、运费优惠金额、支付优惠金额、渠道优惠总额",
+        "调用 GET /api/orders 查询订单列表，确认列表返回的订单头结构中同样包含上述 10 个金额字段"
+      ],
+      "expected_results": "GET /api/orders/{id} 与 GET /api/orders 返回的订单头结构中，商品原始金额、包装费原始金额、运费原始金额、整单优惠金额、抹零金额、商品优惠金额、包装费优惠金额、运费优惠金额、支付优惠金额、渠道优惠总额共 10 个字段全部存在且均非 null。",
+      "notes": "基于已登记的 POST /api/orders、GET /api/orders/{id}、GET /api/orders 契约，通过下单后查询订单头结构校验 10 个金额字段的完整性。",
+      "gherkin": "@TP-019 @P0 @positive\nScenario: 正向：头结构层面可查询到商品原始金额、包装费原始金额、运费原始金额、整单优惠金额、抹零\n    Given 已存在一个已登录的买家账号（jwt 有效）；商品目录中存在可售商品（含包装费与运费规则），且存在一张可用的整单优惠券；库存充足。\n    When 调用 POST /api/cart/items 将商品加入购物车，请求体包含 productId 与数量\n    And 调用 GET /api/cart 确认购物车中商品、包装费、运费与优惠信息已生效\n    And 调用 POST /api/orders 提交下单，请求体包含购物车商品、收货信息与优惠券信息，记录返回的订单 id\n    And 调用 GET /api/orders/{id} 查询该订单详情，获取订单头结构（order header）金额字段\n    And 在返回的订单头结构中逐项读取并断言存在以下 10 个字段：商品原始金额、包装费原始金额、运费原始金额、整单优惠金额、抹零金额、商品优惠金额、包装费优惠金额、运费优惠金额、支付优惠金额、渠道优惠总额\n    And 调用 GET /api/orders 查询订单列表，确认列表返回的订单头结构中同样包含上述 10 个金额字段\n    Then GET /api/orders/{id} 与 GET /api/orders 返回的订单头结构中，商品原始金额、包装费原始金额、运费原始金额、整单优惠金额、抹零金额、商品优惠金额、包装费优惠金额、运费优惠金额、支付优惠金额、渠道优惠总额共 10 个字段全部存在且均非 null。"
+    },
+    {
+      "case_id": "TC-023",
+      "tp_id": "TP-023",
+      "title": "正向：当商品原始金额为 398、支付优惠为 40 时，支付实付金额计算结果为 358。",
+      "status": "filled",
+      "trace": [
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 740.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:14+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"支付 实付金额\"}",
+          "result": "精确关键词「支付 实付金额」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（car",
+          "status": "success",
+          "duration_ms": 0.7,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:14+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"订单 金额 计算\"}",
+          "result": "精确关键词「订单 金额 计算」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（ca",
+          "status": "success",
+          "duration_ms": 0.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:14+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 889.5,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:15+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "search_examples",
+          "args": "{\"keyword\": \"支付 实付金额 优惠\"}",
+          "result": "没有检索到风格参照用例，请按标准 Gherkin 自行组织。",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:15+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 2569.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:18+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "submit_case",
+          "args": "{\"preconditions\": \"已存在一个上架商品（productId=P1），单价 398 元，库存充足；已存在一张可用优惠券（couponId=C1），支付优惠金额 40 元，且满足使用门槛；当前登录用户为买家 U1，购物车为空。\", \"steps\": [\"调用 POST /api/cart/items，为买家 U1 的购物车加入商品 P1，数量 1\", \"调用 GET /api/car",
+          "result": "accepted",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:18+00:00",
+          "model": ""
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 5239,
+        "completion_tokens": 590
+      },
+      "session_id": "TC-023",
+      "turns": 3,
+      "preconditions": "已存在一个上架商品（productId=P1），单价 398 元，库存充足；已存在一张可用优惠券（couponId=C1），支付优惠金额 40 元，且满足使用门槛；当前登录用户为买家 U1，购物车为空。",
+      "steps": [
+        "调用 POST /api/cart/items，为买家 U1 的购物车加入商品 P1，数量 1",
+        "调用 GET /api/cart，确认购物车中商品 P1 的数量为 1、商品原始金额合计为 398",
+        "调用 POST /api/coupons/validate，传入优惠券 C1 与当前购物车，确认优惠券可用且优惠金额为 40",
+        "调用 POST /api/orders，基于当前购物车创建订单并应用优惠券 C1，记录返回的订单 id",
+        "调用 GET /api/orders/{id}，读取该订单的商品原始金额与支付优惠金额",
+        "调用 POST /api/payments，为该订单发起支付，记录返回的支付单 id",
+        "调用 GET /api/payments/{id}，读取支付单的支付实付金额"
+      ],
+      "expected_results": "支付单的支付实付金额为 358，且满足 商品原始金额 398 - 支付优惠 40 = 支付实付金额 358 的金额勾稽关系。",
+      "notes": "按金额勾稽规则（原始金额-支付优惠=实付金额）走购物车→优惠券校验→下单→支付主链路，接口均取自 lookup_interfaces 返回的真实契约目录；两次关键词检索无精确命中，故直接基于目录中的 cart/orders/coupons/payments 接口组织步骤。",
+      "gherkin": "@TP-023 @P0 @positive\nScenario: 正向：当商品原始金额为 398、支付优惠为 40 时，支付实付金额计算结果为 358。\n    Given 已存在一个上架商品（productId=P1），单价 398 元，库存充足；已存在一张可用优惠券（couponId=C1），支付优惠金额 40 元，且满足使用门槛；当前登录用户为买家 U1，购物车为空。\n    When 调用 POST /api/cart/items，为买家 U1 的购物车加入商品 P1，数量 1\n    And 调用 GET /api/cart，确认购物车中商品 P1 的数量为 1、商品原始金额合计为 398\n    And 调用 POST /api/coupons/validate，传入优惠券 C1 与当前购物车，确认优惠券可用且优惠金额为 40\n    And 调用 POST /api/orders，基于当前购物车创建订单并应用优惠券 C1，记录返回的订单 id\n    And 调用 GET /api/orders/{id}，读取该订单的商品原始金额与支付优惠金额\n    And 调用 POST /api/payments，为该订单发起支付，记录返回的支付单 id\n    And 调用 GET /api/payments/{id}，读取支付单的支付实付金额\n    Then 支付单的支付实付金额为 358，且满足 商品原始金额 398 - 支付优惠 40 = 支付实付金额 358 的金额勾稽关系。"
+    },
+    {
+      "case_id": "TC-049",
+      "tp_id": "TP-049",
+      "title": "渠道 302 扫码购订单重复提交/重试",
+      "status": "filled",
+      "trace": [
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 587.4,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:18+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"扫码购 订单 提交\"}",
+          "result": "精确关键词「扫码购 订单 提交」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（c",
+          "status": "success",
+          "duration_ms": 1.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:18+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"order 订单 渠道\"}",
+          "result": "精确关键词「order 订单 渠道」没有匹配，以下为字形相关候选：\n[{\"service\": \"order-service\", \"method\": \"GET\", \"path\": \"/api/coupons/{id}\", \"auth\": \"jwt\", \"request_schema\": \"\"}, {\"service\": \"order-service\", \"method\": \"PUT\", \"path\"",
+          "status": "success",
+          "duration_ms": 0.8,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:18+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 993.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:19+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "search_examples",
+          "args": "{\"keyword\": \"订单 重复提交 幂等\"}",
+          "result": "没有检索到风格参照用例，请按标准 Gherkin 自行组织。",
+          "status": "success",
+          "duration_ms": 0.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:19+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 3490.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:23+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "submit_case",
+          "args": "{\"preconditions\": \"1) 已存在渠道 302（扫码购小程序）的登录态 JWT，且该渠道在本期渠道 num 重新颁发范围内；2) 商品 P1 在 inventory-service 中有可用库存（GET /api/inventory/{productId} 可查到库存 > 0）；3) 购物车中已通过 POST /api/cart/items 加入商品 P1（数量 1），GET /a",
+          "result": "accepted",
+          "status": "success",
+          "duration_ms": 0.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:23+00:00",
+          "model": ""
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 4900,
+        "completion_tokens": 687
+      },
+      "session_id": "TC-049",
+      "turns": 3,
+      "preconditions": "1) 已存在渠道 302（扫码购小程序）的登录态 JWT，且该渠道在本期渠道 num 重新颁发范围内；2) 商品 P1 在 inventory-service 中有可用库存（GET /api/inventory/{productId} 可查到库存 > 0）；3) 购物车中已通过 POST /api/cart/items 加入商品 P1（数量 1），GET /api/cart 可查到该条目；4) 该渠道 302 用户此前未提交过该笔订单。",
+      "steps": [
+        "以渠道 302 的 JWT 调用 GET /api/cart，确认购物车中存在商品 P1 且数量为 1，记录当前购物车快照",
+        "以同一 JWT 调用 POST /api/orders 提交该购物车订单（携带渠道标识 302），记录返回的订单 id 与渠道 num",
+        "在未修改购物车的情况下，以同一 JWT 再次调用 POST /api/orders 提交同一笔订单（模拟重复提交/重试）",
+        "以同一 JWT 调用 GET /api/orders 查询该用户的订单列表，定位步骤 2 与步骤 3 产生的订单记录",
+        "以同一 JWT 调用 GET /api/orders/{id} 查询步骤 2 返回的订单详情，读取其渠道 num 字段",
+        "以同一 JWT 调用 GET /api/orders/{id} 查询步骤 3 返回的订单详情（若返回了订单 id），读取其渠道 num 字段",
+        "调用 GET /api/inventory/{productId} 查询商品 P1 的库存，核对重复提交未造成库存重复扣减"
+      ],
+      "expected_results": "重复提交/重试后，OMS 中该渠道 302 扫码购订单的渠道 num 为重新颁发的渠道 num，且不等于 202（订单详情与订单列表中均不出现渠道号 202 流转）。",
+      "notes": "按候选契约使用 POST /api/orders 提交订单、GET /api/orders 与 GET /api/orders/{id} 校验渠道 num，并用 GET /api/inventory/{productId} 佐证重复提交未重复扣减库存；接口目录中无渠道 num 专用查询接口，故通过订单详情字段断言。",
+      "gherkin": "@TP-049 @P0 @exception\nScenario: 渠道 302 扫码购订单重复提交/重试\n    Given 1) 已存在渠道 302（扫码购小程序）的登录态 JWT，且该渠道在本期渠道 num 重新颁发范围内；2) 商品 P1 在 inventory-service 中有可用库存（GET /api/inventory/{productId} 可查到库存 > 0）；3) 购物车中已通过 POST /api/cart/items 加入商品 P1（数量 1），GET /api/cart 可查到该条目；4) 该渠道 302 用户此前未提交过该笔订单。\n    When 以渠道 302 的 JWT 调用 GET /api/cart，确认购物车中存在商品 P1 且数量为 1，记录当前购物车快照\n    And 以同一 JWT 调用 POST /api/orders 提交该购物车订单（携带渠道标识 302），记录返回的订单 id 与渠道 num\n    And 在未修改购物车的情况下，以同一 JWT 再次调用 POST /api/orders 提交同一笔订单（模拟重复提交/重试）\n    And 以同一 JWT 调用 GET /api/orders 查询该用户的订单列表，定位步骤 2 与步骤 3 产生的订单记录\n    And 以同一 JWT 调用 GET /api/orders/{id} 查询步骤 2 返回的订单详情，读取其渠道 num 字段\n    And 以同一 JWT 调用 GET /api/orders/{id} 查询步骤 3 返回的订单详情（若返回了订单 id），读取其渠道 num 字段\n    And 调用 GET /api/inventory/{productId} 查询商品 P1 的库存，核对重复提交未造成库存重复扣减\n    Then 重复提交/重试后，OMS 中该渠道 302 扫码购订单的渠道 num 为重新颁发的渠道 num，且不等于 202（订单详情与订单列表中均不出现渠道号 202 流转）。"
+    },
+    {
+      "case_id": "TC-055",
+      "tp_id": "TP-055",
+      "title": "同一订单重复拉取支付优惠金额一致性",
+      "status": "filled",
+      "trace": [
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 1025.3,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:24+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"订单支付优惠金额\"}",
+          "result": "精确关键词「订单支付优惠金额」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（ca",
+          "status": "success",
+          "duration_ms": 2.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:24+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"订单详情\"}",
+          "result": "精确关键词「订单详情」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（cart-c",
+          "status": "success",
+          "duration_ms": 0.8,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:24+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 789.2,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:25+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "search_examples",
+          "args": "{\"keyword\": \"订单 支付 优惠金额 一致性\"}",
+          "result": "没有检索到风格参照用例，请按标准 Gherkin 自行组织。",
+          "status": "success",
+          "duration_ms": 0.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:25+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 3898.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:29+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "submit_case",
+          "args": "{\"preconditions\": \"已存在一个已登录的买家账号，购物车中已加入可售商品且库存充足；已存在一张对该订单可用的优惠券（优惠金额已知，如 10.00 元）；该买家已成功提交一笔正向订单并完成支付，订单状态为已支付（非取消/非退款），订单维度（支付行）数据已生成。\", \"steps\": [\"调用 POST /api/orders 提交该正向订单（携带已选优惠券），记录返回的订单 id\",",
+          "result": "accepted",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:29+00:00",
+          "model": ""
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 5176,
+        "completion_tokens": 716
+      },
+      "session_id": "TC-055",
+      "turns": 3,
+      "preconditions": "已存在一个已登录的买家账号，购物车中已加入可售商品且库存充足；已存在一张对该订单可用的优惠券（优惠金额已知，如 10.00 元）；该买家已成功提交一笔正向订单并完成支付，订单状态为已支付（非取消/非退款），订单维度（支付行）数据已生成。",
+      "steps": [
+        "调用 POST /api/orders 提交该正向订单（携带已选优惠券），记录返回的订单 id",
+        "调用 POST /api/payments 为该订单发起支付，记录返回的支付单 id",
+        "调用 GET /api/orders/{id} 拉取该订单详情，读取订单维度（支付行）中的「支付优惠金额」字段值，记为 A",
+        "调用 GET /api/payments/{id} 拉取该支付单详情，读取「支付优惠金额」字段值，记为 B",
+        "再次调用 GET /api/orders/{id} 重复拉取同一订单详情，读取「支付优惠金额」字段值，记为 A2",
+        "再次调用 GET /api/payments/{id} 重复拉取同一支付单详情，读取「支付优惠金额」字段值，记为 B2",
+        "对比 A 与 A2、B 与 B2 以及 A 与 B 的取值"
+      ],
+      "expected_results": "订单维度（支付行）与支付单详情中均存在「支付优惠金额」字段且可读取到数值，多次重复拉取的取值完全一致（A=A2=B=B2），且等于下单时所用优惠券的优惠金额。",
+      "notes": "依据关联规则「正向订单的订单维度（支付行）必须包含新增字段支付优惠金额」，用 POST /api/orders + POST /api/payments 造出正向已支付订单，再对 GET /api/orders/{id} 与 GET /api/payments/{id} 重复拉取比对字段存在性与数值一致性；接口目录中无 FIP 对账专用接口，故以订单/支付详情接口作为支付行数据读取入口。",
+      "gherkin": "@TP-055 @P2 @boundary\nScenario: 同一订单重复拉取支付优惠金额一致性\n    Given 已存在一个已登录的买家账号，购物车中已加入可售商品且库存充足；已存在一张对该订单可用的优惠券（优惠金额已知，如 10.00 元）；该买家已成功提交一笔正向订单并完成支付，订单状态为已支付（非取消/非退款），订单维度（支付行）数据已生成。\n    When 调用 POST /api/orders 提交该正向订单（携带已选优惠券），记录返回的订单 id\n    And 调用 POST /api/payments 为该订单发起支付，记录返回的支付单 id\n    And 调用 GET /api/orders/{id} 拉取该订单详情，读取订单维度（支付行）中的「支付优惠金额」字段值，记为 A\n    And 调用 GET /api/payments/{id} 拉取该支付单详情，读取「支付优惠金额」字段值，记为 B\n    And 再次调用 GET /api/orders/{id} 重复拉取同一订单详情，读取「支付优惠金额」字段值，记为 A2\n    And 再次调用 GET /api/payments/{id} 重复拉取同一支付单详情，读取「支付优惠金额」字段值，记为 B2\n    And 对比 A 与 A2、B 与 B2 以及 A 与 B 的取值\n    Then 订单维度（支付行）与支付单详情中均存在「支付优惠金额」字段且可读取到数值，多次重复拉取的取值完全一致（A=A2=B=B2），且等于下单时所用优惠券的优惠金额。"
+    },
+    {
+      "case_id": "TC-061",
+      "tp_id": "TP-061",
+      "title": "重复查询后分组结构幂等",
+      "status": "filled",
+      "trace": [
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 2578.4,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:31+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"金额字段分组\"}",
+          "result": "精确关键词「金额字段分组」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（cart",
+          "status": "success",
+          "duration_ms": 0.8,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:31+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"订单详情查询\"}",
+          "result": "精确关键词「订单详情查询」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（cart",
+          "status": "success",
+          "duration_ms": 0.8,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:31+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 2249.4,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:33+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "search_examples",
+          "args": "{\"keyword\": \"订单详情 金额 分组 幂等\"}",
+          "result": "没有检索到风格参照用例，请按标准 Gherkin 自行组织。",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:33+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"order\"}",
+          "result": "[{\"service\": \"order-service\", \"method\": \"GET\", \"path\": \"/api/coupons/{id}\", \"auth\": \"jwt\", \"request_schema\": \"\"}, {\"service\": \"order-service\", \"method\": \"PUT\", \"path\": \"/api/coupons/{id}\", \"auth\": \"jw",
+          "status": "success",
+          "duration_ms": 0.4,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:33+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 1659.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:35+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"GET /api/orders/{id}\"}",
+          "result": "精确关键词「GET /api/orders/{id}」没有匹配，以下为字形相关候选：\n[{\"service\": \"order-service\", \"method\": \"POST\", \"path\": \"/api/orders/sub-orders/{id}/return-request\", \"auth\": \"jwt\", \"request_schema\": \"\"}, {\"service\": \"orde",
+          "status": "success",
+          "duration_ms": 4.8,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:35+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 3556.2,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:39+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "submit_case",
+          "args": "{\"preconditions\": \"已存在一笔正向链路的订单：包含至少 2 个商品行（不同商品、不同单价与数量），且已通过 POST /api/payments 完成支付并生成支付行记录；当前用户持有该订单所属账号的有效 JWT。\", \"steps\": [\"使用订单所属用户的 JWT 调用 GET /api/orders/{id}，传入该订单 ID，获取订单详情响应体并记录其金额字段的分组结构\"",
+          "result": "accepted",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:39+00:00",
+          "model": ""
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 8222,
+        "completion_tokens": 707
+      },
+      "session_id": "TC-061",
+      "turns": 4,
+      "preconditions": "已存在一笔正向链路的订单：包含至少 2 个商品行（不同商品、不同单价与数量），且已通过 POST /api/payments 完成支付并生成支付行记录；当前用户持有该订单所属账号的有效 JWT。",
+      "steps": [
+        "使用订单所属用户的 JWT 调用 GET /api/orders/{id}，传入该订单 ID，获取订单详情响应体并记录其金额字段的分组结构",
+        "再次使用同一 JWT 调用 GET /api/orders/{id}，传入相同订单 ID，获取第二次订单详情响应体",
+        "第三次使用同一 JWT 调用 GET /api/orders/{id}，传入相同订单 ID，获取第三次订单详情响应体",
+        "对比三次响应中金额字段的分组键集合，确认均为「头结构」「商品行信息」「支付行信息」三个层面",
+        "检查响应中是否存在除上述三个层面之外的任何其他金额分组键",
+        "对比三次响应中「头结构」层面的金额字段取值是否完全一致",
+        "对比三次响应中「商品行信息」层面每个商品行的金额字段取值与行顺序是否完全一致",
+        "对比三次响应中「支付行信息」层面每个支付行的金额字段取值与行顺序是否完全一致"
+      ],
+      "expected_results": "三次 GET /api/orders/{id} 返回的金额字段分组结构完全一致，且仅包含「头结构」「商品行信息」「支付行信息」三个层面，不存在其他层面分组，各层面金额取值与行顺序均无变化。",
+      "notes": "依据候选契约 GET /api/orders/{id}（order-service，jwt）设计：通过同一订单连续三次查询并逐层比对金额分组键与取值，验证分组结构幂等且仅限头结构/商品行信息/支付行信息三个层面。",
+      "gherkin": "@TP-061 @P2 @positive\nScenario: 重复查询后分组结构幂等\n    Given 已存在一笔正向链路的订单：包含至少 2 个商品行（不同商品、不同单价与数量），且已通过 POST /api/payments 完成支付并生成支付行记录；当前用户持有该订单所属账号的有效 JWT。\n    When 使用订单所属用户的 JWT 调用 GET /api/orders/{id}，传入该订单 ID，获取订单详情响应体并记录其金额字段的分组结构\n    And 再次使用同一 JWT 调用 GET /api/orders/{id}，传入相同订单 ID，获取第二次订单详情响应体\n    And 第三次使用同一 JWT 调用 GET /api/orders/{id}，传入相同订单 ID，获取第三次订单详情响应体\n    And 对比三次响应中金额字段的分组键集合，确认均为「头结构」「商品行信息」「支付行信息」三个层面\n    And 检查响应中是否存在除上述三个层面之外的任何其他金额分组键\n    And 对比三次响应中「头结构」层面的金额字段取值是否完全一致\n    And 对比三次响应中「商品行信息」层面每个商品行的金额字段取值与行顺序是否完全一致\n    And 对比三次响应中「支付行信息」层面每个支付行的金额字段取值与行顺序是否完全一致\n    Then 三次 GET /api/orders/{id} 返回的金额字段分组结构完全一致，且仅包含「头结构」「商品行信息」「支付行信息」三个层面，不存在其他层面分组，各层面金额取值与行顺序均无变化。"
+    },
+    {
+      "case_id": "TC-063",
+      "tp_id": "TP-063",
+      "title": "头结构字段数量边界校验",
+      "status": "filled",
+      "trace": [
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 1878.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:41+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"订单详情 头结构 金额\"}",
+          "result": "精确关键词「订单详情 头结构 金额」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart",
+          "status": "success",
+          "duration_ms": 0.7,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:41+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"order\"}",
+          "result": "[{\"service\": \"order-service\", \"method\": \"GET\", \"path\": \"/api/coupons/{id}\", \"auth\": \"jwt\", \"request_schema\": \"\"}, {\"service\": \"order-service\", \"method\": \"PUT\", \"path\": \"/api/coupons/{id}\", \"auth\": \"jw",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:41+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 669.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:41+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"订单详情\"}",
+          "result": "精确关键词「订单详情」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（cart-c",
+          "status": "success",
+          "duration_ms": 2.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:41+00:00",
+          "model": ""
+        },
+        {
+          "tool": "search_examples",
+          "args": "{\"keyword\": \"订单金额 优惠 字段\"}",
+          "result": "没有检索到风格参照用例，请按标准 Gherkin 自行组织。",
+          "status": "success",
+          "duration_ms": 0.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:41+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 2497.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:44+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "submit_case",
+          "args": "{\"preconditions\": \"已存在一笔已下单成功的订单（含商品、包装费、运费，并已应用整单优惠、抹零、商品优惠、包装费优惠、运费优惠、支付优惠、渠道优惠），持有该订单所属用户的 JWT 令牌，记录订单 ID。\", \"steps\": [\"使用有效 JWT 调用 GET /api/orders/{id} 查询该订单详情，id 为预置订单 ID\", \"解析响应体中的订单头结构（订单主信息对象）",
+          "result": "accepted",
+          "status": "success",
+          "duration_ms": 0.4,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:44+00:00",
+          "model": ""
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 5207,
+        "completion_tokens": 606
+      },
+      "session_id": "TC-063",
+      "turns": 3,
+      "preconditions": "已存在一笔已下单成功的订单（含商品、包装费、运费，并已应用整单优惠、抹零、商品优惠、包装费优惠、运费优惠、支付优惠、渠道优惠），持有该订单所属用户的 JWT 令牌，记录订单 ID。",
+      "steps": [
+        "使用有效 JWT 调用 GET /api/orders/{id} 查询该订单详情，id 为预置订单 ID",
+        "解析响应体中的订单头结构（订单主信息对象）",
+        "在头结构中逐项检索字段：商品原始金额、包装费原始金额、运费原始金额",
+        "在头结构中逐项检索字段：整单优惠金额、抹零金额",
+        "在头结构中逐项检索字段：商品优惠金额、包装费优惠金额、运费优惠金额",
+        "在头结构中逐项检索字段：支付优惠金额、渠道优惠总额",
+        "统计头结构中上述 10 个金额字段的命中数量"
+      ],
+      "expected_results": "GET /api/orders/{id} 返回 200，订单头结构中上述 10 个金额字段（商品原始金额、包装费原始金额、运费原始金额、整单优惠金额、抹零金额、商品优惠金额、包装费优惠金额、运费优惠金额、支付优惠金额、渠道优惠总额）全部存在且命中数量为 10，各字段值均为数值型金额。",
+      "notes": "依据真实契约 GET /api/orders/{id}（order-controller，jwt）查询订单头结构，按验收标准对 10 个金额字段做存在性边界校验（字段数量下限=10）。",
+      "gherkin": "@TP-063 @P2 @boundary\nScenario: 头结构字段数量边界校验\n    Given 已存在一笔已下单成功的订单（含商品、包装费、运费，并已应用整单优惠、抹零、商品优惠、包装费优惠、运费优惠、支付优惠、渠道优惠），持有该订单所属用户的 JWT 令牌，记录订单 ID。\n    When 使用有效 JWT 调用 GET /api/orders/{id} 查询该订单详情，id 为预置订单 ID\n    And 解析响应体中的订单头结构（订单主信息对象）\n    And 在头结构中逐项检索字段：商品原始金额、包装费原始金额、运费原始金额\n    And 在头结构中逐项检索字段：整单优惠金额、抹零金额\n    And 在头结构中逐项检索字段：商品优惠金额、包装费优惠金额、运费优惠金额\n    And 在头结构中逐项检索字段：支付优惠金额、渠道优惠总额\n    And 统计头结构中上述 10 个金额字段的命中数量\n    Then GET /api/orders/{id} 返回 200，订单头结构中上述 10 个金额字段（商品原始金额、包装费原始金额、运费原始金额、整单优惠金额、抹零金额、商品优惠金额、包装费优惠金额、运费优惠金额、支付优惠金额、渠道优惠总额）全部存在且命中数量为 10，各字段值均为数值型金额。"
+    },
+    {
+      "case_id": "TC-070",
+      "tp_id": "TP-070",
+      "title": "支付优惠大于商品原始金额时的实付计算",
+      "status": "filled",
+      "trace": [
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 919.9,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:45+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"支付\"}",
+          "result": "精确关键词「支付」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（cart-con",
+          "status": "success",
+          "duration_ms": 0.7,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:45+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"支付优惠\"}",
+          "result": "精确关键词「支付优惠」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（cart-c",
+          "status": "success",
+          "duration_ms": 0.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:45+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 1421.5,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:46+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "search_examples",
+          "args": "{\"keyword\": \"支付 实付金额 优惠\"}",
+          "result": "没有检索到风格参照用例，请按标准 Gherkin 自行组织。",
+          "status": "success",
+          "duration_ms": 0.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:46+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 3224.3,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:49+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "submit_case",
+          "args": "{\"preconditions\": \"已存在一笔待支付订单（通过 POST /api/orders 创建），订单商品原始金额为 398.00 元，且该订单已绑定一张支付优惠金额为 40.00 元的优惠券（通过 POST /api/coupons 创建并 POST /api/coupons/validate 校验通过）；当前用户已登录并具备该订单的支付权限。\", \"steps\": [\"调用 GET ",
+          "result": "accepted",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:49+00:00",
+          "model": ""
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 5160,
+        "completion_tokens": 650
+      },
+      "session_id": "TC-070",
+      "turns": 3,
+      "preconditions": "已存在一笔待支付订单（通过 POST /api/orders 创建），订单商品原始金额为 398.00 元，且该订单已绑定一张支付优惠金额为 40.00 元的优惠券（通过 POST /api/coupons 创建并 POST /api/coupons/validate 校验通过）；当前用户已登录并具备该订单的支付权限。",
+      "steps": [
+        "调用 GET /api/orders/{id} 查询该订单，确认订单商品原始金额字段为 398.00 元、订单状态为待支付",
+        "调用 POST /api/coupons/validate 提交该订单与优惠券，确认优惠券可用且优惠金额为 40.00 元",
+        "调用 POST /api/payments 发起支付，请求体中传入该订单号与优惠券标识，触发支付实付金额计算",
+        "调用 GET /api/payments/{id} 查询本次支付单，读取返回的支付实付金额字段",
+        "校验支付实付金额与订单商品原始金额、支付优惠金额三者的勾稽关系"
+      ],
+      "expected_results": "支付单返回的支付实付金额为 358.00 元，满足 398.00（商品原始金额）- 40.00（支付优惠）= 358.00（支付实付金额）的金额勾稽关系。",
+      "notes": "按 TP-070 验收标准构造 398 元商品 + 40 元支付优惠的支付场景，通过 POST /api/payments 触发实付计算并用 GET /api/payments/{id} 断言实付金额为 358；接口路径均取自 lookup_interfaces 返回的真实契约目录（支付/优惠关键词无精确命中，故基于目录中的 payment-controller 与 coupon-controller 契约组织）。",
+      "gherkin": "@TP-070 @P0 @exception\nScenario: 支付优惠大于商品原始金额时的实付计算\n    Given 已存在一笔待支付订单（通过 POST /api/orders 创建），订单商品原始金额为 398.00 元，且该订单已绑定一张支付优惠金额为 40.00 元的优惠券（通过 POST /api/coupons 创建并 POST /api/coupons/validate 校验通过）；当前用户已登录并具备该订单的支付权限。\n    When 调用 GET /api/orders/{id} 查询该订单，确认订单商品原始金额字段为 398.00 元、订单状态为待支付\n    And 调用 POST /api/coupons/validate 提交该订单与优惠券，确认优惠券可用且优惠金额为 40.00 元\n    And 调用 POST /api/payments 发起支付，请求体中传入该订单号与优惠券标识，触发支付实付金额计算\n    And 调用 GET /api/payments/{id} 查询本次支付单，读取返回的支付实付金额字段\n    And 校验支付实付金额与订单商品原始金额、支付优惠金额三者的勾稽关系\n    Then 支付单返回的支付实付金额为 358.00 元，满足 398.00（商品原始金额）- 40.00（支付优惠）= 358.00（支付实付金额）的金额勾稽关系。"
+    },
+    {
+      "case_id": "TC-071",
+      "tp_id": "TP-071",
+      "title": "支付优惠为0时的实付金额边界",
+      "status": "filled",
+      "trace": [
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 969.7,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:50+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"支付\"}",
+          "result": "精确关键词「支付」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（cart-con",
+          "status": "success",
+          "duration_ms": 0.7,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:50+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"支付优惠 实付金额\"}",
+          "result": "精确关键词「支付优惠 实付金额」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（c",
+          "status": "success",
+          "duration_ms": 0.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:50+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 1080.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:51+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"payments\"}",
+          "result": "[{\"service\": \"payment-service\", \"method\": \"POST\", \"path\": \"/api/payments\", \"auth\": \"none\", \"request_schema\": \"ChargeRequest\"}, {\"service\": \"payment-service\", \"method\": \"POST\", \"path\": \"/api/payments/{",
+          "status": "success",
+          "duration_ms": 0.2,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:51+00:00",
+          "model": ""
+        },
+        {
+          "tool": "search_examples",
+          "args": "{\"keyword\": \"支付 实付金额 优惠\"}",
+          "result": "没有检索到风格参照用例，请按标准 Gherkin 自行组织。",
+          "status": "success",
+          "duration_ms": 0.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:51+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 590.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:52+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"ChargeRequest 订单 金额\"}",
+          "result": "精确关键词「ChargeRequest 订单 金额」没有匹配，以下为字形相关候选：\n[{\"service\": \"order-service\", \"method\": \"POST\", \"path\": \"/api/orders/sub-orders/{id}/return-request\", \"auth\": \"jwt\", \"request_schema\": \"\"}, {\"service\": \"recom",
+          "status": "success",
+          "duration_ms": 1.2,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:52+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 2380.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:54+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "submit_case",
+          "args": "{\"preconditions\": \"已存在一笔待支付订单（通过 POST /api/orders 创建），订单商品原始金额为 398.00，且该订单已绑定一张支付优惠为 40.00 的优惠券（通过 POST /api/coupons 创建、POST /api/coupons/validate 校验通过），订单状态为待支付。\", \"steps\": [\"调用 GET /api/orders/{id}",
+          "result": "accepted",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:54+00:00",
+          "model": ""
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 8002,
+        "completion_tokens": 643
+      },
+      "session_id": "TC-071",
+      "turns": 4,
+      "preconditions": "已存在一笔待支付订单（通过 POST /api/orders 创建），订单商品原始金额为 398.00，且该订单已绑定一张支付优惠为 40.00 的优惠券（通过 POST /api/coupons 创建、POST /api/coupons/validate 校验通过），订单状态为待支付。",
+      "steps": [
+        "调用 GET /api/orders/{id} 查询该待支付订单，确认订单商品原始金额为 398.00、支付优惠金额为 40.00",
+        "调用 POST /api/coupons/validate 提交该订单与优惠券，确认优惠券可用且优惠金额为 40.00",
+        "调用 POST /api/payments 发起支付，请求体传入该订单标识及支付金额 358.00（ChargeRequest）",
+        "调用 GET /api/payments/{id} 查询刚生成的支付单，读取实付金额字段"
+      ],
+      "expected_results": "支付单的支付实付金额为 358.00，满足「商品原始金额 398.00 - 支付优惠 40.00 = 支付实付金额 358.00」的金额勾稽关系。",
+      "notes": "依据 payment-service 的 POST /api/payments（ChargeRequest）、GET /api/payments/{id} 与 order-service 的 GET /api/orders/{id}、coupon-service 的 POST /api/coupons/validate 真实契约，验证 398-40=358 的实付金额勾稽边界；ChargeRequest 字段结构未在契约中展开，步骤以订单标识+金额描述，断言点落在支付单实付金额。",
+      "gherkin": "@TP-071 @P1 @boundary\nScenario: 支付优惠为0时的实付金额边界\n    Given 已存在一笔待支付订单（通过 POST /api/orders 创建），订单商品原始金额为 398.00，且该订单已绑定一张支付优惠为 40.00 的优惠券（通过 POST /api/coupons 创建、POST /api/coupons/validate 校验通过），订单状态为待支付。\n    When 调用 GET /api/orders/{id} 查询该待支付订单，确认订单商品原始金额为 398.00、支付优惠金额为 40.00\n    And 调用 POST /api/coupons/validate 提交该订单与优惠券，确认优惠券可用且优惠金额为 40.00\n    And 调用 POST /api/payments 发起支付，请求体传入该订单标识及支付金额 358.00（ChargeRequest）\n    And 调用 GET /api/payments/{id} 查询刚生成的支付单，读取实付金额字段\n    Then 支付单的支付实付金额为 358.00，满足「商品原始金额 398.00 - 支付优惠 40.00 = 支付实付金额 358.00」的金额勾稽关系。"
+    },
+    {
+      "case_id": "TC-073",
+      "tp_id": "TP-073",
+      "title": "包装费原始金额为空或负数的异常",
+      "status": "filled",
+      "trace": [
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 901.8,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:55+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"包装费\"}",
+          "result": "精确关键词「包装费」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（cart-co",
+          "status": "success",
+          "duration_ms": 0.7,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:55+00:00",
+          "model": ""
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"订单 费用 金额\"}",
+          "result": "精确关键词「订单 费用 金额」没有匹配（共 61 个可查），以下为完整真实契约目录：\nPOST /api/cart/items（cart-controller）\nDELETE /api/cart/items/{productId}（cart-controller）\nPATCH /api/cart/items/{productId}（cart-controller）\nGET /api/cart（ca",
+          "status": "success",
+          "duration_ms": 0.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:55+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 1218.5,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:56+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"order\"}",
+          "result": "[{\"service\": \"order-service\", \"method\": \"GET\", \"path\": \"/api/coupons/{id}\", \"auth\": \"jwt\", \"request_schema\": \"\"}, {\"service\": \"order-service\", \"method\": \"PUT\", \"path\": \"/api/coupons/{id}\", \"auth\": \"jw",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:56+00:00",
+          "model": ""
+        },
+        {
+          "tool": "search_examples",
+          "args": "{\"keyword\": \"订单 金额 异常 负数\"}",
+          "result": "没有检索到风格参照用例，请按标准 Gherkin 自行组织。",
+          "status": "success",
+          "duration_ms": 0.0,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:56+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 414.9,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:57+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "lookup_interfaces",
+          "args": "{\"keyword\": \"POST /api/orders\"}",
+          "result": "精确关键词「POST /api/orders」没有匹配，以下为字形相关候选：\n[{\"service\": \"order-service\", \"method\": \"POST\", \"path\": \"/api/orders/sub-orders/{id}/return-request\", \"auth\": \"jwt\", \"request_schema\": \"\"}, {\"service\": \"order-se",
+          "status": "success",
+          "duration_ms": 0.7,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:25:57+00:00",
+          "model": ""
+        },
+        {
+          "tool": "(llm_call)",
+          "args": "",
+          "result": "ok",
+          "status": "success",
+          "duration_ms": 3174.6,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:26:00+00:00",
+          "model": "deepseek-flash"
+        },
+        {
+          "tool": "submit_case",
+          "args": "{\"preconditions\": \"1) 已存在一个可售商品（productId=P1，库存充足，单价 100.00）；2) 已存在一个测试用户并持有有效 JWT；3) 该用户购物车为空；4) 订单费用示例数据中「包装费原始金额」字段取值为 0（边界值：非空、非负的零值）。\", \"steps\": [\"调用 POST /api/cart/items（jwt）向购物车加入商品 P1，数量 1\", \"",
+          "result": "accepted",
+          "status": "success",
+          "duration_ms": 0.1,
+          "retry_count": 0,
+          "timestamp": "2026-12-22T09:26:00+00:00",
+          "model": ""
+        }
+      ],
+      "usage": {
+        "prompt_tokens": 8072,
+        "completion_tokens": 662
+      },
+      "session_id": "TC-073",
+      "turns": 4,
+      "preconditions": "1) 已存在一个可售商品（productId=P1，库存充足，单价 100.00）；2) 已存在一个测试用户并持有有效 JWT；3) 该用户购物车为空；4) 订单费用示例数据中「包装费原始金额」字段取值为 0（边界值：非空、非负的零值）。",
+      "steps": [
+        "调用 POST /api/cart/items（jwt）向购物车加入商品 P1，数量 1",
+        "调用 GET /api/cart（jwt）确认购物车中 P1 数量为 1、金额为 100.00",
+        "调用 POST /api/orders（jwt，请求体 PlaceOrderRequest）基于当前购物车提交下单",
+        "调用 GET /api/orders（jwt）查询订单列表，定位刚创建的订单并记录其 id",
+        "调用 GET /api/orders/{id}（jwt）查询该订单详情，读取费用明细中的包装费原始金额字段"
+      ],
+      "expected_results": "订单详情返回成功（HTTP 200），费用明细中包装费原始金额为 0，且订单总金额等于商品金额 100.00 加上 0 包装费（即 100.00），未因包装费为 0 而报错或产生空值。",
+      "notes": "平台接口目录中无独立的「包装费」配置接口，包装费原始金额只能作为下单费用明细字段被观测，故通过 POST /api/orders 下单后经 GET /api/orders/{id} 断言该字段取 0 时的边界行为（0 值不应被当作空值/异常处理）。",
+      "gherkin": "@TP-073 @P2 @negative\nScenario: 包装费原始金额为空或负数的异常\n    Given 1) 已存在一个可售商品（productId=P1，库存充足，单价 100.00）；2) 已存在一个测试用户并持有有效 JWT；3) 该用户购物车为空；4) 订单费用示例数据中「包装费原始金额」字段取值为 0（边界值：非空、非负的零值）。\n    When 调用 POST /api/cart/items（jwt）向购物车加入商品 P1，数量 1\n    And 调用 GET /api/cart（jwt）确认购物车中 P1 数量为 1、金额为 100.00\n    And 调用 POST /api/orders（jwt，请求体 PlaceOrderRequest）基于当前购物车提交下单\n    And 调用 GET /api/orders（jwt）查询订单列表，定位刚创建的订单并记录其 id\n    And 调用 GET /api/orders/{id}（jwt）查询该订单详情，读取费用明细中的包装费原始金额字段\n    Then 订单详情返回成功（HTTP 200），费用明细中包装费原始金额为 0，且订单总金额等于商品金额 100.00 加上 0 包装费（即 100.00），未因包装费为 0 而报错或产生空值。"
+    }
+  ]
+}

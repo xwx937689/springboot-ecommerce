@@ -56,6 +56,7 @@ def test_eval_clean_run_scores_full_marks():
     assert m["grounded_rate"] == 100.0
     assert m["avg_tokens_per_task"] == 15.0
     assert "p95_llm_latency_ms" in m       # 观测：LLM 调用耗时与工具耗时分开统计
+    assert m["llm_retry_rate"] == 0.0 and rep["counts"]["llm_errors"] == 0
 
 
 def test_eval_detects_repeated_calls_and_hallucination():
@@ -85,6 +86,21 @@ def test_eval_recovery_rate_counts_rejected_then_filled():
                       "result": "[REJECTED] steps 必须是 1~10 条"},
                      {"tool": "submit_case", "args": "{}", "result": "accepted"}]}
     assert evaluate([rec])["metrics"]["recovery_rate"] == 100.0
+
+
+def test_eval_counts_llm_retries_and_errors():
+    rec = {"status": "filled", "steps": _VALID["steps"],
+           "trace": [
+               {"tool": "(llm_call)", "status": "error", "retry_count": 0,
+                "duration_ms": 10.0},
+               {"tool": "(llm_call)", "status": "success", "retry_count": 1,
+                "duration_ms": 20.0},
+               {"tool": "(llm_call)", "status": "success", "retry_count": 0,
+                "duration_ms": 5.0},
+           ]}
+    rep = evaluate([rec])
+    assert rep["metrics"]["llm_retry_rate"] == 100.0
+    assert rep["counts"]["llm_errors"] == 1
 
 
 def test_eval_empty_records_safe():

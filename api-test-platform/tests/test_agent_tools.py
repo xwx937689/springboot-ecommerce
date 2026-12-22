@@ -61,6 +61,19 @@ def test_lookup_no_hit_carries_stop_searching_hint():
     assert "停止更换关键词" in text and "submit_case" in text
 
 
+def test_lookup_miss_degrades_to_related_candidates():
+    # Phase 20：「下单金额」精确无匹配但 bigram 重叠「下单」→ 给相关候选而非空手
+    text = _reg().dispatch("lookup_interfaces", json.dumps({"keyword": "下单金额"}))
+    assert "字形相关候选" in text and "/api/orders" in text
+    assert "停止更换关键词" in text
+
+
+def test_lookup_miss_degrades_to_full_contract_catalog():
+    # 完全无重叠 → 给完整真实契约目录，杜绝模型无路径可引用而编造/卡死
+    text = _reg().dispatch("lookup_interfaces", json.dumps({"keyword": "不存在的业务"}))
+    assert "完整真实契约目录" in text and "/api/orders" in text and "/api/cart/items" in text
+
+
 def test_lookup_empty_keyword_contained():
     assert _reg().dispatch("lookup_interfaces",
                            json.dumps({"keyword": ""})).startswith("[ERROR]")

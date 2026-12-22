@@ -1,0 +1,25 @@
+{
+  "attempted": 9,
+  "metrics": {
+    "task_success_rate": 100.0,
+    "tool_argument_validity": 100.0,
+    "tool_call_efficiency": 100.0,
+    "hallucination_rate": 0.0,
+    "grounded_rate": 100.0,
+    "recovery_rate": 0.0,
+    "avg_tokens_per_task": 6793.6,
+    "p95_tool_latency_ms": 2.4,
+    "p95_llm_latency_ms": 3556.2,
+    "llm_retry_rate": 0.0
+  },
+  "counts": {
+    "filled": 9,
+    "failed": 0,
+    "arg_errors": 0,
+    "repeated_calls": 0,
+    "hallucinated": 0,
+    "recovered": 0,
+    "ungrounded": 0,
+    "llm_errors": 0
+  }
+}

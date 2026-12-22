@@ -75,15 +75,22 @@ def build_registry(product: dict, endpoints: dict, examples: list[dict],
         kw = str(args.get("keyword", "")).strip().lower()
         if not kw:
             return "[ERROR] keyword 不能为空"
-        hits = [
-            _compact_ep(ep) for ep in eps
-            if kw in (ep.get("path", "") + ep.get("tag", "") + ep.get("service", "")
-                      + str(ep.get("summary") or "")).lower()
-        ]
+        hay = lambda ep: (ep.get("path", "") + ep.get("tag", "") + ep.get("service", "")
+                          + str(ep.get("summary") or "")).lower()
+        hits = [_compact_ep(ep) for ep in eps if kw in hay(ep)]
         if not hits:
-            return (f"接口库中没有匹配「{args.get('keyword')}」的接口（共 {len(eps)} 个可查）。"
-                    "停止更换关键词反复检索：请直接使用上下文中的候选接口提交 submit_case；"
+            # 精确子串无命中：中文措辞差异（如"订单金额" vs summary"下单"）造成的假空，
+            # 降级给 bigram 相关候选；仍无重叠则给全量精简契约目录，让模型始终有真实路径可接地。
+            stop = ("停止更换关键词反复检索：请直接选用以下真实路径提交 submit_case；"
                     "确无可用接口时也须提交并在 notes 说明不可测原因。")
+            related = prescreen_endpoints(args.get("keyword", ""), eps, top=_MAX_EP_SHOWN)
+            if related:
+                return (f"精确关键词「{args.get('keyword')}」没有匹配，以下为字形相关候选：\n"
+                        + json.dumps(related, ensure_ascii=False) + "\n" + stop)
+            catalog = "\n".join(f"{ep.get('method', '')} {ep.get('path', '')}"
+                                f"（{ep.get('summary') or ep.get('tag', '')}）" for ep in eps)
+            return (f"精确关键词「{args.get('keyword')}」没有匹配（共 {len(eps)} 个可查），"
+                    "以下为完整真实契约目录：\n" + catalog + "\n" + stop)
         shown = hits[:_MAX_EP_SHOWN]
         more = (f"\n（共 {len(hits)} 个命中，仅显示前 {len(shown)} 个）"
                 if len(hits) > len(shown) else "")

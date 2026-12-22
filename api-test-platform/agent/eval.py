@@ -44,6 +44,7 @@ def evaluate(records: list[dict], endpoints: dict | None = None) -> dict:
 
     filled = arg_ok = eff_ok = halluc = recovered = grounded = 0
     tokens = 0
+    retried_tasks = llm_errors = 0
     latencies: list[float] = []
     llm_latencies: list[float] = []
     for r in records:
@@ -68,9 +69,11 @@ def evaluate(records: list[dict], endpoints: dict | None = None) -> dict:
         tokens += int(usage.get("prompt_tokens", 0)) + int(usage.get("completion_tokens", 0))
         latencies.extend(float(e.get("duration_ms", 0.0)) for e in events
                          if e.get("duration_ms"))
-        llm_latencies.extend(
-            float(t.get("duration_ms", 0.0)) for t in r.get("trace", [])
-            if t.get("tool") == "(llm_call)" and t.get("duration_ms"))
+        llm_events = [t for t in r.get("trace", []) if t.get("tool") == "(llm_call)"]
+        llm_latencies.extend(float(t.get("duration_ms", 0.0)) for t in llm_events
+                             if t.get("duration_ms"))
+        retried_tasks += int(any(int(t.get("retry_count", 0)) > 0 for t in llm_events))
+        llm_errors += sum(1 for t in llm_events if t.get("status") == "error")
 
     def _p95(vals: list[float]) -> float:
         vals = sorted(vals)
@@ -89,11 +92,13 @@ def evaluate(records: list[dict], endpoints: dict | None = None) -> dict:
             "avg_tokens_per_task": round(tokens / n, 1),
             "p95_tool_latency_ms": round(_p95(latencies), 1),
             "p95_llm_latency_ms": round(_p95(llm_latencies), 1),
+            "llm_retry_rate": pct(retried_tasks),
         },
         "counts": {"filled": filled, "failed": n - filled,
                    "arg_errors": n - arg_ok, "repeated_calls": n - eff_ok,
                    "hallucinated": halluc, "recovered": recovered,
-                   "ungrounded": (n - grounded) if valid_paths else None},
+                   "ungrounded": (n - grounded) if valid_paths else None,
+                   "llm_errors": llm_errors},
     }
 
 

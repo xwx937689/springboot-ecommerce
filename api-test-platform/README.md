@@ -1,6 +1,6 @@
 # API Test Platform (AI-powered)
 
-企业级「AI 接口自动化测试平台」作品，按 Phase 0~19 路线图实现。
+企业级「AI 接口自动化测试平台」作品，按 Phase 0~20 路线图实现。
 被测系统：本仓库的 13 微服务电商后端（通过 `localhost:8080` 网关访问）。
 
 ## 路线图进度
@@ -26,7 +26,8 @@
 | 16 | 需求质量闭环 | ✅ (PRD→规则/AC/问题/测试点全链追溯；review 状态机 + approved-only 消费；三层去重 + golden 评测 + mutation 变异验证；需求端 domain 标注分流) |
 | 17 | 轻量级 Agent harness | ✅ (`agent/` Skill/ToolRegistry/Permission/AgentLoop/Session 五层；词面重叠检索 + preflight 缓存 + 域路由过滤；64 条专属测试) |
 | 18 | Agent Runtime / Tool 工程化 | ✅ (完整 JSON Schema 校验 + 双层权限 + LLM 异常分类重试/deadline + 多 Tool Call 协议 + 结构化 Trace + 内容 hash 缓存 + Session 断点恢复 + Agent Eval；148 条全绿) |
-| 19 | 真实 LLM Agent 实弹 Eval 基线 | ✅ (四轮实弹迭代：1/8 → 8/8 → grounded 12.5% → 87.5%；域分类 v5 加 doc_spec/data_layer/ui 判据 + 盲搜止损 + steps 接地校验；156 条全绿；复盘见 `artifacts/phase19-agent-eval.md`) |
+| 19 | 真实 LLM Agent 实弹 Eval 基线 | ✅ (四轮实弹迭代：1/8 → 8/8 → grounded 12.5% → 87.5%；域分类 v5 加 doc_spec/data_layer/ui 判据 + 盲搜止损 + steps 接地校验；156 条全绿；复盘见 `artifacts/baseline-20261222/phase19-agent-eval.md`) |
+| 20 | 预检一致性 + 检索降级 + 全量实弹 | ✅ (词表纠偏预检漏判 + lookup 精确 miss 降级相关候选/契约目录 + Eval 重试观测；全量 api 域 9/9、grounded 100%、幻觉 0、平均 6.8k tokens/条；161 条全绿；复盘见 `artifacts/baseline-20261222/phase20-agent-eval.md`) |
 
 > **为什么 Phase 17 用 workflow 为主、Agent 为备选**：20 接口双模式对照实证
 > （`generator/agent.py` 历史实验）：prompt 单发 20/20 成功、trace 0.30；
@@ -56,5 +57,5 @@ python -m parser.cli --contracts ../openapi-contracts --out artifacts/endpoints.
 - `chaos/`           故障注入 + 并发竞态 (Phase 14)
 - `perf/`            性能基线 (Phase 15)
 - `tools/`           死提示分析 / mutation 变异验证 (Phase 16 质量工具)
-- `tests/`           全量单测（156 条，覆盖各 Phase）
+- `tests/`           全量单测（161 条，覆盖各 Phase）
 - `ci/`              GitHub Actions (Phase 11)

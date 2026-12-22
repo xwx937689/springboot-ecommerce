@@ -26,6 +26,7 @@ from generator.llm import make_client
 from requirements.testpoints import _classify_domain
 
 from .permissions import PermissionPolicy
+from .preflight import DOMAINS, FILTERABLE
 from .runner import run_case_agent
 from .session import Session
 from .skills import load_skill
@@ -43,12 +44,30 @@ def _gherkin(tp: dict, payload: dict) -> str:
     return "\n".join(lines)
 
 
+def resolve_domain(tp: dict, verdict: dict | None = None) -> tuple[str, str]:
+    """域判定 + 来源（可审计）：产物 domain > 预检语义 > 词表兜底。
+
+    冲突裁决（Phase 20）：预检判 api 但词表（_classify_domain，实证收敛的强信号）
+    明确判非 api 时，保守取词表——修 Phase 19 复盘 TP-058「B2B 让利金额读取」
+    LLM 误判 api 导致无接口可依、max_turns 耗尽的漏判。产物已打标 domain 仍最权威。
+    返回 (domain, source)，source ∈ product/preflight/wordlist_override/wordlist。
+    """
+    verdict = verdict or {}
+    if tp.get("domain"):
+        return tp["domain"], "product"
+    v_domain = verdict.get("domain")
+    word = _classify_domain(tp.get("title", ""))
+    if v_domain == "api" and word in FILTERABLE:
+        return word, "wordlist_override"
+    if v_domain in DOMAINS:
+        return v_domain, "preflight"
+    return word, "wordlist"
+
+
 def filter_api_queue(pending: list[dict], tp_by_id: dict,
                      verdicts: dict | None = None) -> tuple[list[dict], dict]:
-    """域路由过滤：非 api 域（doc_spec/data_layer）的 TP 不进用例生成队列。
+    """域路由过滤：非 api 域（doc_spec/data_layer/ui）的 TP 不进用例生成队列。
 
-    域判定优先级：产物 domain 字段 > 预检语义分类（preflight，带 reason 可审计）
-    > 标题词表现判（testpoints._classify_domain，单一事实源）。
     依据：实弹复盘 TC-001——meta TP 盲搜 19 次接口后按纪律 failed，烧 ~10.9k
     tokens 纯浪费；doc_spec 类本质是文档质量检查，不是接口测试。
     """
@@ -56,9 +75,7 @@ def filter_api_queue(pending: list[dict], tp_by_id: dict,
     kept, skipped = [], {"doc_spec": 0, "data_layer": 0, "ui": 0}
     for c in pending:
         tp = tp_by_id.get(c.get("tp_id"), {})
-        v = verdicts.get(c.get("tp_id")) or {}
-        domain = (tp.get("domain") or v.get("domain")
-                  or _classify_domain(tp.get("title", "")))
+        domain, _src = resolve_domain(tp, verdicts.get(c.get("tp_id")))
         if domain == "api":
             kept.append(c)
         elif domain in skipped:
@@ -153,11 +170,15 @@ def main(argv: list[str] | None = None) -> int:
                                       source_version=source_version)
         n_judged = sum(1 for v in verdicts.values() if "预检失败" not in v.get("reason", ""))
         print(f"[PREFLIGHT] 已判定 {n_judged}/{len(tp_by_id)} 条（缓存 -> {args.preflight_cache}）")
+    overrides = sum(1 for c in pending
+                    if resolve_domain(tp_by_id.get(c.get("tp_id"), {}),
+                                      verdicts.get(c.get("tp_id")))[1] == "wordlist_override")
     pending, skipped_by_domain = filter_api_queue(pending, tp_by_id, verdicts)
     total_skipped = sum(skipped_by_domain.values())
     if total_skipped:
         detail = ", ".join(f"{k}={v}" for k, v in skipped_by_domain.items() if v)
-        print(f"[FILTER] 非 api 域 TP 跳过 {total_skipped} 条（{detail}）")
+        extra = f"，词表纠偏 {overrides} 条" if overrides else ""
+        print(f"[FILTER] 非 api 域 TP 跳过 {total_skipped} 条（{detail}{extra}）")
 
     all_eps = flat_endpoints(endpoints)
     batch = pending[: max(args.limit, 0)]
