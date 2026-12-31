@@ -98,6 +98,11 @@ def test_http_routes(monkeypatch, tmp_path):
             assert c.get("/").status_code == 200
             assert "AI 接口自动化" in c.get("/").text
             assert c.get("/api/runs").json() == {"runs": []}
+            # 上传后 /api/runs 带 status（便于前端区分失败/进行中）
+            r0 = c.post("/api/upload", json={"filename": "a.md",
+                                             "content_b64": base64.b64encode(b"# x").decode()}).json()
+            items = c.get("/api/runs").json()["runs"]
+            assert items[0]["run_id"] == r0["run_id"] and "status" in items[0]
             assert c.get("/api/jobs/nope").status_code == 404
             # 上传
             r = c.post("/api/upload", json={
@@ -117,6 +122,8 @@ def test_http_routes(monkeypatch, tmp_path):
             jid = r.json()["job_id"]
             assert c.get(f"/api/jobs/{jid}").status_code == 200
             assert c.get("/runs/BADID123456/report.html").status_code == 400
+            assert c.get("/runs/" + rid + "/logs/parse.log").status_code in (200, 404)  # 合法子路径
+            assert c.get("/runs/" + rid + "/../escape").status_code == 400
     finally:
         srv.shutdown()
         srv.server_close()

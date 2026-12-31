@@ -221,10 +221,11 @@ class RequirementAnalysis(BaseModel):
 
         _collect(self.modules)
         self._check_unique("ReqModule", module_list, r"^M\d{3}$")
-        self._check_unique("BusinessRule", [r.id for r in self.rules], r"^BR-\d{3}$")
-        self._check_unique("AcceptanceCriterion", [c.id for c in self.criteria], r"^AC-\d{3}$")
-        self._check_unique("AmbiguityFinding", [f.id for f in self.findings], r"^F-\d{3}$")
-        self._check_unique("TestPoint", [tp.id for tp in self.test_points], r"^TP-\d{3}$")
+        # 大文档可产出 >999 条（如 4 位 TP-1000），至少 3 位即可，不封顶
+        self._check_unique("BusinessRule", [r.id for r in self.rules], r"^BR-\d{3,}$")
+        self._check_unique("AcceptanceCriterion", [c.id for c in self.criteria], r"^AC-\d{3,}$")
+        self._check_unique("AmbiguityFinding", [f.id for f in self.findings], r"^F-\d{3,}$")
+        self._check_unique("TestPoint", [tp.id for tp in self.test_points], r"^TP-\d{3,}$")
 
         module_ids = set(module_list)
         rule_ids = {r.id for r in self.rules}

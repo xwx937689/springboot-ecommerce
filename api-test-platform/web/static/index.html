@@ -284,10 +284,12 @@ function showReport(s){
 function loadHistory(){
   fetch("/api/runs").then(r=>r.json()).then(({runs})=>{
     if(!runs.length){$("history").innerHTML='<div class="empty">暂无运行记录</div>';return;}
-    $("history").innerHTML=`<table><tr><th>运行 ID</th><th>需求文档</th><th>时间</th><th>通过率</th><th>报告</th></tr>`+
+    $("history").innerHTML=`<table><tr><th>运行 ID</th><th>需求文档</th><th>时间</th><th>状态</th><th>通过率</th><th>报告 / 日志</th></tr>`+
       runs.map(r=>`<tr><td>${esc(r.run_id)}</td><td>${esc(r.filename)}</td><td>${esc(r.created_at)}</td>`+
+        `<td><span class="badge ${r.status==="完成"?"ok":(r.status||"").includes("失败")?"bad":""}">${esc(r.status||"—")}</span></td>`+
         `<td>${r.summary?r.summary.pass_rate+"%":"—"}</td>`+
-        `<td>${r.summary?`<a href="${r.summary.report_url}" target="_blank" style="color:var(--acc)">查看 ↗</a>`:"—"}</td></tr>`).join("")+`</table>`;
+        `<td>${r.summary?`<a href="${r.summary.report_url}" target="_blank" style="color:var(--acc)">查看 ↗</a>`:
+          `<a href="/runs/${r.run_id}/logs/parse.log" target="_blank" style="color:var(--acc)">日志 ↗</a>`}</td></tr>`).join("")+`</table>`;
   }).catch(()=>{});
 }
 

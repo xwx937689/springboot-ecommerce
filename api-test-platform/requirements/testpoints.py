@@ -266,7 +266,7 @@ def _tp_from_rule(rule: BusinessRule) -> TestPoint:
 
 
 def _rule_id_of(tp: TestPoint) -> str:
-    m = re.search(r"(BR-\d{3})", tp.notes or "")
+    m = re.search(r"(BR-\d{3,})", tp.notes or "")
     return m.group(1) if m else ""
 def _sig_key(tp: TestPoint) -> tuple | None:
     """语义签名：(ac_id, kind, 标题首个数值, 判定方向)。

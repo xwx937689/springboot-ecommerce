@@ -54,21 +54,44 @@ def _safe_name(name: str) -> str:
     return base
 
 
-def _run_cmd(args: list[str], log_path: Path, timeout: int = 900) -> dict:
-    """子进程执行 CLI，stdout/stderr 合并落盘，返回 {returncode, log}。"""
+def _run_cmd(args: list[str], log_path: Path, timeout: int = 1800) -> dict:
+    """子进程执行 CLI，stdout/stderr 实时流式落盘（长文档 LLM 解析可达十余分钟，
+    页面可随时查看进度），返回 {returncode, log}。"""
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    proc = subprocess.run(
-        [sys.executable, "-m", *args],
-        cwd=str(ROOT),
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        timeout=timeout,
-    )
-    log = (proc.stdout or "") + (("\n[stderr]\n" + proc.stderr) if proc.stderr else "")
-    log_path.write_text(log, encoding="utf-8")
-    return {"returncode": proc.returncode, "log": log[-_LOG_LIMIT:]}
+    with log_path.open("w", encoding="utf-8") as lf:
+        proc = subprocess.Popen(
+            [sys.executable, "-m", *args],
+            cwd=str(ROOT),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        assert proc.stdout is not None
+        tail: list[str] = []
+
+        def _drain():
+            for line in proc.stdout:
+                lf.write(line)
+                lf.flush()
+                tail.append(line)
+                if len(tail) > 200:
+                    tail.pop(0)
+
+        reader = threading.Thread(target=_drain, daemon=True)
+        reader.start()
+        try:
+            rc = proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            lf.write(f"\n[TIMEOUT] 超过 {timeout}s 已终止\n")
+            lf.flush()
+            return {"returncode": -1, "log": "".join(tail)[-_LOG_LIMIT:]}
+        reader.join(timeout=5)
+    log = "".join(tail)
+    return {"returncode": rc, "log": log[-_LOG_LIMIT:]}
 
 
 def _find_prd(run_dir: Path) -> Path | None:
@@ -310,10 +333,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path.startswith("/runs/"):
             parts = path[len("/runs/"):].split("/", 1)
-            if len(parts) == 2 and _RUN_ID_RE.fullmatch(parts[0]) \
-                    and "/" not in parts[1] and ".." not in parts[1]:
-                self._serve_file(RUNS / parts[0] / parts[1], None)
-                return
+            if len(parts) == 2 and _RUN_ID_RE.fullmatch(parts[0]):
+                target = (RUNS / parts[0] / parts[1]).resolve()
+                base = (RUNS / parts[0]).resolve()
+                if ".." not in parts[1] and target.is_relative_to(base):
+                    self._serve_file(target, None)
+                    return
             self._json(HTTPStatus.BAD_REQUEST, {"error": "非法产物路径"})
             return
         if path == "/api/runs":
@@ -323,11 +348,23 @@ class Handler(BaseHTTPRequestHandler):
                     if d.is_dir() and _RUN_ID_RE.fullmatch(d.name):
                         prd = _find_prd(d)
                         s = d / "summary.json"
+                        logs = d / "logs"
+                        if s.exists():
+                            state = "完成"
+                        elif (logs / "parse.log").exists():
+                            # 有 parse 日志但无后续产物 -> 看是否真的失败
+                            plog = (logs / "parse.log").read_text(encoding="utf-8", errors="replace")
+                            state = "解析失败" if ("Traceback" in plog or "ERROR" in plog) else "进行中"
+                        elif (logs / "generate.log").exists():
+                            state = "进行中"
+                        else:
+                            state = "待运行/解析中"
                         items.append({
                             "run_id": d.name,
                             "created_at": datetime.fromtimestamp(d.stat().st_mtime,
                                                                  timezone.utc).isoformat(timespec="seconds"),
                             "filename": prd.name if prd else "(未上传)",
+                            "status": state,
                             "summary": json.loads(s.read_text(encoding="utf-8")) if s.exists() else None,
                         })
             self._json(HTTPStatus.OK, {"runs": items})
