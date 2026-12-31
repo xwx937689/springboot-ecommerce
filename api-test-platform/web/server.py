@@ -26,6 +26,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+from . import agent_data
+
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = ROOT / "artifacts"
 RUNS = ARTIFACTS / "web_runs"
@@ -210,6 +212,68 @@ def _start_job(run_id: str, steps: tuple[str, ...], provider: str | None,
     return job_id
 
 
+def _start_agent_job(body: dict) -> str:
+    """触发 agent.cli 闭环（预检分类 / 用例生成 / Eval 聚合），复用 _jobs 状态表。"""
+    action = body.get("action", "run")
+    limit = max(0, min(73, int(body.get("limit", 8))))
+    deadline = max(10, min(900, int(body.get("deadline", 180))))
+    max_turns = max(1, min(20, int(body.get("max_turns", 8))))
+
+    if action == "preflight":
+        steps = [["preflight", ["agent.cli", "--preflight", "--preflight-limit", "73", "--limit", "0"]]]
+    elif action == "eval":
+        steps = [["eval", ["agent.eval", "--records", "artifacts/agent-cases.json",
+                           "--endpoints", "artifacts/endpoints.json"]]]
+    else:
+        cmd = ["agent.cli", "--preflight", "--limit", str(limit),
+               "--deadline", str(deadline), "--max-turns", str(max_turns)]
+        if body.get("resume"):
+            cmd.append("--resume")
+        if limit == 0:
+            cmd = ["agent.cli", "--preflight", "--preflight-limit", "73", "--limit", "0"]
+        steps = [["agent_loop", cmd]]
+
+    job_id = uuid.uuid4().hex[:12]
+    with _jobs_lock:
+        _jobs[job_id] = {"job_id": job_id, "run_id": None, "action": action,
+                         "status": "queued", "created_at": _now(),
+                         "stages": {}, "summary": None, "error": None}
+
+    def _worker():
+        with _jobs_lock:
+            _jobs[job_id]["status"] = "running"
+        stage_out = {}
+        status = "succeeded"
+        try:
+            for name, cmd in steps:
+                stage_out[name] = {"started_at": _now(), "status": "running"}
+                with _jobs_lock:
+                    _jobs[job_id]["stages"] = dict(stage_out)
+                res = _run_cmd(cmd, ARTIFACTS / "web_runs" / "agent_logs" / f"{job_id}_{name}.log")
+                stage_out[name].update(res, status="ok" if res["returncode"] == 0 else "failed",
+                                       finished_at=_now())
+                if res["returncode"] != 0:
+                    status = "failed"
+                    break
+            if status == "succeeded":
+                try:
+                    summary = agent_data.overview()
+                    with _jobs_lock:
+                        _jobs[job_id]["summary"] = {"eval": summary["eval"],
+                                                    "preflight": summary["preflight"],
+                                                    "agent": summary["agent"]["stats"]}
+                except Exception:  # noqa: BLE001
+                    pass
+        except Exception as exc:  # noqa: BLE001
+            status = "failed"
+            stage_out.setdefault("error", {"status": "failed", "log": f"{type(exc).__name__}: {exc}"})
+        with _jobs_lock:
+            _jobs[job_id].update(status=status, stages=stage_out)
+
+    threading.Thread(target=_worker, daemon=True).start()
+    return job_id
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "APITestPlatformWeb/0.5"
 
@@ -277,6 +341,22 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(HTTPStatus.OK, {"job": job})
             return
+        if path == "/api/agent/overview":
+            self._json(HTTPStatus.OK, agent_data.overview())
+            return
+        if path == "/api/agent/domains":
+            self._json(HTTPStatus.OK, {"domains": agent_data.domain_details()})
+            return
+        if path == "/api/agent/findings":
+            self._json(HTTPStatus.OK, {"findings": agent_data.requirement_findings()})
+            return
+        if path.startswith("/api/agent/session/"):
+            detail = agent_data.session_detail(path[len("/api/agent/session/"):])
+            if detail is None:
+                self._json(HTTPStatus.NOT_FOUND, {"error": "会话不存在"})
+            else:
+                self._json(HTTPStatus.OK, {"session": detail})
+            return
         self._json(HTTPStatus.NOT_FOUND, {"error": "未找到接口"})
 
     def _serve_file(self, file: Path, content_type: str | None) -> None:
@@ -329,6 +409,11 @@ class Handler(BaseHTTPRequestHandler):
             job_id = _start_job(run_id, tuple(steps), provider, workers)
             self._json(HTTPStatus.ACCEPTED, {"job_id": job_id, "run_id": run_id,
                                              "steps": steps})
+            return
+
+        if path == "/api/agent/run":
+            job_id = _start_agent_job(body)
+            self._json(HTTPStatus.ACCEPTED, {"job_id": job_id, "action": body.get("action", "run")})
             return
 
         self._json(HTTPStatus.NOT_FOUND, {"error": "未找到接口"})

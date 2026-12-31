@@ -120,3 +120,40 @@ def test_http_routes(monkeypatch, tmp_path):
     finally:
         srv.shutdown()
         srv.server_close()
+
+
+def test_agent_data_overview_shape():
+    from web.agent_data import overview, domain_details, session_detail, requirement_findings
+    d = overview()
+    assert set(d) == {"preflight", "eval", "agent", "harness", "requirements"}
+    assert set(d["preflight"]["domains"]) == {"api", "doc_spec", "data_layer", "ui"}
+    assert d["harness"]["skill"]["terminal_tool"] == "submit_case"
+    assert d["harness"]["permission"]["scope_check_sample"] is True
+    assert len(d["harness"]["tool_schemas"]) >= 3
+    assert isinstance(domain_details(), list)
+    assert isinstance(requirement_findings(), list)
+    assert session_detail("../escape") is None
+    assert session_detail("__not_exist__") is None
+
+
+def test_agent_http_routes():
+    import threading
+    import httpx
+    srv = server._build_server("127.0.0.1", 0)
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        with httpx.Client(base_url=f"http://127.0.0.1:{port}") as c:
+            ov = c.get("/api/agent/overview").json()
+            assert "eval" in ov and "harness" in ov
+            assert "domains" in c.get("/api/agent/domains").json()
+            assert "findings" in c.get("/api/agent/findings").json()
+            assert c.get("/api/agent/session/..%2Fescape").status_code == 404
+            # 触发一次 Eval 刷新任务（廉价、不烧 token）
+            r = c.post("/api/agent/run", json={"action": "eval"})
+            assert r.status_code == 202
+            jid = r.json()["job_id"]
+            assert c.get(f"/api/jobs/{jid}").status_code == 200
+    finally:
+        srv.shutdown()
+        srv.server_close()

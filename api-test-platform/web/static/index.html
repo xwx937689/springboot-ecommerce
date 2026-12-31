@@ -59,7 +59,24 @@ th{color:var(--mut);font-weight:600}
 border-radius:7px;padding:6px 12px}.links a:hover{border-color:var(--acc)}
 details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:12px}
 .empty{color:var(--mut);text-align:center;padding:18px;font-size:13px}
-@media(max-width:720px){.steps,.kpis{grid-template-columns:repeat(2,1fr)}}
+.tabs{display:flex;gap:8px;margin-bottom:20px;border-bottom:1px solid var(--line);padding-bottom:0}
+.tab{background:none;border:0;color:var(--mut);padding:10px 18px;font-size:14px;font-weight:600;
+cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--acc);border-bottom-color:var(--acc)}
+.view{display:none}.view.on{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.bar{height:8px;border-radius:5px;background:var(--card2);overflow:hidden;display:flex;margin-top:8px}
+.bar span{display:block;height:100%}
+.chip{display:inline-block;font-size:11px;padding:2px 8px;border-radius:5px;background:var(--card2);
+border:1px solid var(--line);margin:2px}
+.metric-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.metric{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px}
+.metric .v{font-size:19px;font-weight:700;color:var(--acc)}
+.metric .l{font-size:11px;color:var(--mut)}
+pre.code{background:#0b101b;border:1px solid var(--line);border-radius:8px;padding:12px;
+font:12px/1.5 Consolas,monospace;color:#b6c6e4;max-height:300px;overflow:auto;white-space:pre-wrap}
+tr.click{cursor:pointer}tr.click:hover{background:var(--card2)}
+@media(max-width:720px){.steps,.kpis,.grid2,.metric-grid{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -69,6 +86,12 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:12px}
   <div class="tag">需求文档 → 生成用例 → 执行 → 报告</div>
 </header>
 
+<div class="tabs">
+  <button class="tab on" data-view="pipeline">一键流水线</button>
+  <button class="tab" data-view="agent">AI Agent 工作台</button>
+</div>
+
+<div class="view on" id="view-pipeline">
 <div class="card">
   <h2><i></i>流水线进度</h2>
   <div class="steps" id="steps"></div>
@@ -114,6 +137,57 @@ details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:12px}
   <h2><i></i>历史运行</h2>
   <div id="history"><div class="empty">暂无运行记录</div></div>
 </div>
+</div>
+
+<div class="view" id="view-agent">
+  <div class="card">
+    <h2><i></i>Agent 循环控制台</h2>
+    <div class="row" style="margin-top:0">
+      <label class="f">动作
+        <select id="aAction">
+          <option value="run">生成用例（agent.cli）</option>
+          <option value="preflight">预检域分类（v5）</option>
+          <option value="eval">Eval 指标刷新</option>
+        </select>
+      </label>
+      <label class="f">条数上限 <input type="number" id="aLimit" value="8" min="0" max="73" style="width:72px"></label>
+      <label class="f">单条截止(秒) <input type="number" id="aDeadline" value="180" min="10" max="900" style="width:84px"></label>
+      <label class="f">最大轮数 <input type="number" id="aTurns" value="8" min="1" max="20" style="width:72px"></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="aResume">断点续跑</label>
+      <button id="aRun">启动 Agent</button>
+    </div>
+    <div class="msg" id="aMsg"></div>
+    <details id="aLogWrap" style="display:none"><summary>查看运行日志</summary><pre class="log" id="aLog"></pre></details>
+  </div>
+
+  <div class="card">
+    <h2><i></i>Agent Eval 指标（实时计算）</h2>
+    <div class="metric-grid" id="aMetrics"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2><i></i>预检域分类分布</h2>
+      <div id="aDomainBar"></div>
+      <details style="margin-top:12px"><summary>查看判定明细（含 reason）</summary><div id="aDomains"></div></details>
+    </div>
+    <div class="card">
+      <h2><i></i>需求质量分析</h2>
+      <div id="aReq"></div>
+      <details style="margin-top:12px"><summary>查看问题清单（findings）</summary><div id="aFindings"></div></details>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><i></i>用例产出与会话 Trace（点击行查看完整轨迹）</h2>
+    <div id="aRecords"></div>
+    <div id="aSession" style="margin-top:14px"></div>
+  </div>
+
+  <div class="card">
+    <h2><i></i>Harness 元信息：Skill / Tool / Permission</h2>
+    <div id="aHarness"></div>
+  </div>
 </div>
 
 <script>
@@ -218,6 +292,125 @@ function loadHistory(){
 }
 
 renderSteps();loadHistory();
+
+// ---------- Tab 切换 ----------
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));
+  document.querySelectorAll(".view").forEach(x=>x.classList.remove("on"));
+  b.classList.add("on");$("view-"+b.dataset.view).classList.add("on");
+  if(b.dataset.view==="agent")loadAgentOverview();
+});
+
+// ---------- AI Agent 工作台 ----------
+let aTimer=null;
+const METRIC_LABELS={task_success_rate:"任务成功率",tool_argument_validity:"参数有效率",
+  tool_call_efficiency:"调用效率",hallucination_rate:"幻觉率",grounded_rate:"接地率",
+  recovery_rate:"打回恢复率",avg_tokens_per_task:"均 token/条",p95_tool_latency_ms:"P95 工具耗时",
+  p95_llm_latency_ms:"P95 LLM耗时",llm_retry_rate:"LLM 重试率"};
+const DOMAIN_COLOR={api:"#5b8cff",doc_spec:"#ffc857",data_layer:"#3ecf8e",ui:"#c084fc"};
+
+function loadAgentOverview(){
+  fetch("/api/agent/overview").then(r=>r.json()).then(d=>{
+    // Eval 指标
+    const m=d.eval?.metrics||{};
+    $("aMetrics").innerHTML=Object.entries(METRIC_LABELS).map(([k,l])=>
+      `<div class="metric"><div class="v">${m[k]??"—"}${k.includes("ms")?"ms":(k.includes("rate")?"%":"")}</div>`+
+      `<div class="l">${l}</div></div>`).join("") ||
+      `<div class="empty">暂无 Agent Eval 数据，点击上方「启动 Agent」生成</div>`;
+    // 预检域分布
+    const p=d.preflight, total=Math.max(1,p.total);
+    const segs=Object.entries(p.domains).map(([k,v])=>
+      `<span style="width:${(v/total*100).toFixed(1)}%;background:${DOMAIN_COLOR[k]||"#888"}" title="${k}:${v}"></span>`).join("");
+    $("aDomainBar").innerHTML=`<div style="font-size:12px;color:var(--mut)">v${p.classifier_version} · 共 ${p.total} 条（api 域进入 Agent 队列）</div>`+
+      `<div class="bar">${segs}</div><div style="margin-top:10px">`+
+      Object.entries(p.domains).map(([k,v])=>`<span class="chip">${k}: ${v} (${(v/total*100).toFixed(0)}%)</span>`).join("")+`</div>`;
+    // 需求质量
+    const q=d.requirements;
+    $("aReq").innerHTML=`<div class="kpis" style="grid-template-columns:repeat(3,1fr);gap:8px">`+
+      [["章节",q.modules],["业务规则",q.rules],["验收标准",q.criteria],
+       ["测试点",q.test_points],["质量问题",q.findings],["BR覆盖率",(q.metrics.br_coverage*100).toFixed(1)+"%"]]
+      .map(([l,v])=>`<div class="metric"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("")+`</div>`+
+      `<div style="margin-top:10px">${Object.entries(q.findings_by_severity||{}).map(([k,v])=>
+        `<span class="chip">${k}: ${v}</span>`).join("")}</div>`;
+    // 产出记录
+    const recs=d.agent.records||[];
+    $("aRecords").innerHTML=recs.length?`<table><tr><th>用例</th><th>标题</th><th>状态</th><th>轮数</th><th>token(in+out)</th><th>Trace</th></tr>`+
+      recs.map(r=>`<tr class="click" onclick="showSession('${esc(r.case_id)}')">`+
+        `<td>${esc(r.case_id)}</td><td>${esc((r.title||"").slice(0,44))}</td>`+
+        `<td><span class="badge ${r.status==="filled"?"ok":"bad"}">${esc(r.status)}</span></td>`+
+        `<td>${r.turns??"—"}</td><td>${r.usage?.prompt_tokens??"—"}+${r.usage?.completion_tokens??"—"}</td>`+
+        `<td>${r.trace_count??0}</td></tr>`).join("")+`</table>`+
+      `<div style="margin-top:8px;font-size:12px;color:var(--mut)">模型：${esc(d.agent.model||"—")} · Session 审计 ${d.agent.sessions?.length||0} 份 · `+
+      `产物统计：${esc(JSON.stringify(d.agent.stats||{}))}</div>`
+      :`<div class="empty">暂无 Agent 产出记录</div>`;
+    // Harness 元信息
+    const h=d.harness;
+    $("aHarness").innerHTML=`<div style="margin-bottom:10px">`+
+      `<span class="chip">Skill: ${esc(h.skill.name)}</span>`+
+      `<span class="chip">Terminal: ${esc(h.skill.terminal_tool)}</span>`+
+      `<span class="chip">Tools: ${esc(h.skill.tools.join(", "))}</span>`+
+      `<span class="chip">权限白名单: ${esc(h.permission.allow.join(", "))}</span>`+
+      `<span class="chip">越权拦截: ${esc(h.permission.denied_sample||"已拦截")}</span></div>`+
+      `<details><summary>Skill instructions（Agent 纪律）</summary><pre class="code">${esc(h.skill.instructions)}</pre></details>`+
+      `<details><summary>Tool JSON Schemas</summary><pre class="code">${esc(JSON.stringify(h.tool_schemas,null,2))}</pre></details>`;
+  }).catch(e=>setMsg("加载 Agent 概览失败："+e.message,"err"));
+  loadDomains();loadFindings();
+}
+
+function loadDomains(){
+  fetch("/api/agent/domains").then(r=>r.json()).then(({domains})=>{
+    $("aDomains").innerHTML=`<table><tr><th>TP</th><th>域</th><th>标题</th><th>判定依据</th></tr>`+
+      domains.map(d=>`<tr><td>${esc(d.tp_id)}</td><td><span class="chip">${esc(d.domain)}</span></td>`+
+        `<td>${esc((d.title||"").slice(0,40))}</td><td>${esc((d.reason||"").slice(0,60))}</td></tr>`).join("")+`</table>`;
+  }).catch(()=>{});
+}
+function loadFindings(){
+  fetch("/api/agent/findings").then(r=>r.json()).then(({findings})=>{
+    $("aFindings").innerHTML=`<table><tr><th>级别</th><th>类型</th><th>依据</th></tr>`+
+      findings.slice(0,40).map(f=>`<tr><td><span class="badge ${f.severity==="high"?"bad":"ok"}">${esc(f.severity)}</span></td>`+
+        `<td>${esc(f.type)}</td><td>${esc((f.reason||"").slice(0,70))}</td></tr>`).join("")+`</table>`;
+  }).catch(()=>{});
+}
+function showSession(caseId){
+  $("aSession").innerHTML="加载会话轨迹…";
+  fetch("/api/agent/session/"+encodeURIComponent(caseId)).then(r=>r.json()).then(({session})=>{
+    const rows=(session.trace||[]).map((t,i)=>{
+      const isLLM=t.tool==="(llm_call)", bad=(t.status==="error"||String(t.result||"").includes("[REJECTED]"));
+      return `<tr><td>${i+1}</td><td>${esc(t.tool)}</td><td>${esc(t.status)}</td>`+
+        `<td>${t.duration_ms?Math.round(t.duration_ms)+"ms":"—"}</td>`+
+        `<td>${t.retry_count?"retry="+t.retry_count:""}</td>`+
+        `<td style="color:${bad?"var(--bad)":"var(--mut)"}">${esc(String(t.result||"").slice(0,90).replace(/\n/g," "))}</td></tr>`;
+    }).join("");
+    $("aSession").innerHTML=`<div style="font-size:13px;font-weight:600;margin-bottom:6px">会话 Trace：${esc(caseId)} `+
+      `<span style="color:var(--mut);font-weight:400">${esc(session.status||"")} · usage ${esc(JSON.stringify(session.usage||{}))}</span></div>`+
+      (rows?`<table><tr><th>#</th><th>工具/事件</th><th>状态</th><th>耗时</th><th>重试</th><th>结果摘要</th></tr>${rows}</table>`:"<div class='empty'>无 trace</div>");
+  }).catch(()=>{$("aSession").innerHTML="会话不存在";});
+}
+$("aRun").onclick=async()=>{
+  $("aRun").disabled=true;$("aLogWrap").style.display="none";setMsgById("aMsg","启动 Agent…");
+  try{
+    const r=await fetch("/api/agent/run",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:$("aAction").value,limit:+$("aLimit").value,
+        deadline:+$("aDeadline").value,max_turns:+$("aTurns").value,resume:$("aResume").checked})});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||"启动失败");
+    pollAgent(d.job_id);
+  }catch(e){setMsgById("aMsg",e.message,"err");$("aRun").disabled=false;}
+};
+function setMsgById(id,text,cls=""){$(id).textContent=text;$(id).className="msg "+cls;}
+function pollAgent(jid){
+  clearTimeout(aTimer);
+  fetch("/api/jobs/"+jid).then(r=>r.json()).then(({job})=>{
+    const active=Object.entries(job.stages||{}).find(([,v])=>v.status==="running");
+    setMsgById("aMsg",{queued:"排队中…",running:"执行中："+(active?active[0]:"…"),
+      succeeded:"Agent 完成",failed:"Agent 失败"}[job.status]+(job.error?" — "+job.error:""),
+      job.status==="failed"?"err":job.status==="succeeded"?"ok":"");
+    const logs=Object.entries(job.stages||{}).filter(([,v])=>v.log)
+      .map(([k,v])=>`===== ${k} =====\n${v.log}`).join("\n\n");
+    if(logs){$("aLogWrap").style.display="block";$("aLog").textContent=logs;}
+    if(job.status==="running"||job.status==="queued")aTimer=setTimeout(()=>pollAgent(jid),1500);
+    else{$("aRun").disabled=false;loadAgentOverview();loadHistory();}
+  }).catch(()=>{aTimer=setTimeout(()=>pollAgent(jid),2000);});
+}
 </script>
 </body>
 </html>
