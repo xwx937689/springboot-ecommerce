@@ -61,7 +61,12 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -e .
 
-# 3. 跑完整环（四条命令按顺序）
+# 3. Web 页面一键流水线（推荐，零新依赖）
+python -m web.server --host 127.0.0.1 --port 8765
+# 浏览器打开 http://127.0.0.1:8765 → 上传需求文档 → 生成用例 → 执行 → 报告
+# provider 选「规则基线(免 Key)」可离线快速演示；跟随 .env 走真实 LLM
+
+# 3b. 或命令行跑完整环（四条命令按顺序）
 python -m parser.cli --contracts ../openapi-contracts --out artifacts
 python -m generator.cli
 python -m executor.cli

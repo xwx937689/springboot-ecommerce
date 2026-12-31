@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 接口自动化测试平台</title>
+<style>
+:root{--bg:#0f1420;--card:#171e2e;--card2:#1e273b;--line:#2a3550;--txt:#e6ecf7;--mut:#93a1bd;
+--acc:#5b8cff;--ok:#3ecf8e;--bad:#ff6b7a;--warn:#ffc857}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--txt);min-height:100vh}
+.wrap{max-width:1120px;margin:0 auto;padding:28px 22px 60px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+h1{font-size:22px;font-weight:700;letter-spacing:.3px}
+h1 span{color:var(--acc)}
+.tag{font-size:12px;color:var(--mut);background:var(--card);border:1px solid var(--line);padding:5px 12px;border-radius:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+.card h2{font-size:15px;font-weight:600;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.card h2 i{width:7px;height:7px;border-radius:50%;background:var(--acc);display:inline-block}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+.step{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:12px;text-align:center;opacity:.55;transition:.2s}
+.step.active{opacity:1;border-color:var(--acc)}
+.step.ok{opacity:1;border-color:var(--ok)}
+.step.failed{opacity:1;border-color:var(--bad)}
+.step .n{font-size:11px;color:var(--mut)}
+.step .t{font-weight:600;margin-top:2px}
+.step .s{font-size:11px;margin-top:4px;color:var(--mut)}
+.step.ok .s{color:var(--ok)}.step.failed .s{color:var(--bad)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:26px;text-align:center;cursor:pointer;transition:.2s}
+.drop:hover,.drop.over{border-color:var(--acc);background:#1b2740}
+.drop b{color:var(--acc)}
+.drop .hint{color:var(--mut);font-size:12px;margin-top:6px}
+.filebar{display:none;align-items:center;justify-content:space-between;background:var(--card2);
+border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-top:12px}
+.filebar.show{display:flex}
+.row{display:flex;gap:14px;flex-wrap:wrap;align-items:center;margin-top:16px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut)}
+select,input[type=number]{background:var(--card2);color:var(--txt);border:1px solid var(--line);
+border-radius:7px;padding:7px 10px;font-size:13px;outline:none}
+button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 22px;font-size:14px;
+font-weight:600;cursor:pointer;transition:.15s}
+button:hover{filter:brightness(1.1)}button:disabled{opacity:.45;cursor:not-allowed}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut);padding:7px 14px;font-size:12px}
+.msg{font-size:12px;margin-top:10px;min-height:18px}
+.msg.err{color:var(--bad)}.msg.ok{color:var(--ok)}
+pre.log{background:#0b101b;border:1px solid var(--line);border-radius:8px;padding:12px;
+max-height:220px;overflow:auto;font:12px/1.5 Consolas,monospace;color:#b6c6e4;margin-top:10px;white-space:pre-wrap;word-break:break-all}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:14px}
+.kpi .v{font-size:26px;font-weight:700}.kpi .l{font-size:12px;color:var(--mut)}
+.kpi.ok .v{color:var(--ok)}.kpi.bad .v{color:var(--bad)}.kpi.acc .v{color:var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600}
+.badge{display:inline-block;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:600}
+.badge.ok{background:#173f31;color:var(--ok)}.badge.bad{background:#462128;color:var(--bad)}
+.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.links a{color:var(--acc);text-decoration:none;font-size:13px;border:1px solid var(--line);
+border-radius:7px;padding:6px 12px}.links a:hover{border-color:var(--acc)}
+details{margin-top:10px}summary{cursor:pointer;color:var(--mut);font-size:12px}
+.empty{color:var(--mut);text-align:center;padding:18px;font-size:13px}
+@media(max-width:720px){.steps,.kpis{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>AI 接口自动化<span>测试平台</span></h1>
+  <div class="tag">需求文档 → 生成用例 → 执行 → 报告</div>
+</header>
+
+<div class="card">
+  <h2><i></i>流水线进度</h2>
+  <div class="steps" id="steps"></div>
+  <div class="msg" id="msg"></div>
+  <details id="logWrap" style="display:none"><summary>查看阶段日志</summary><pre class="log" id="log"></pre></details>
+</div>
+
+<div class="card">
+  <h2><i></i>1. 提交需求文档</h2>
+  <div class="drop" id="drop">
+    <div>拖拽文件到此处，或 <b>点击选择</b></div>
+    <div class="hint">支持 .md / .markdown / .txt / .docx（UTF-8，最大 20MB）</div>
+  </div>
+  <input type="file" id="file" accept=".md,.markdown,.txt,.docx" hidden>
+  <div class="filebar" id="filebar">
+    <span id="fname"></span>
+    <button class="ghost" id="clear">移除</button>
+  </div>
+  <div class="row">
+    <label class="f">用例生成模式
+      <select id="provider">
+        <option value="auto">跟随 .env（默认）</option>
+        <option value="mock">规则基线（免 Key，快速演示）</option>
+        <option value="openai">OpenAI 兼容</option>
+      </select>
+    </label>
+    <label class="f">执行并发
+      <input type="number" id="workers" value="4" min="1" max="16" style="width:72px">
+    </label>
+    <button id="run" disabled>开始生成并执行</button>
+  </div>
+</div>
+
+<div class="card" id="reportCard" style="display:none">
+  <h2><i></i>测试报告</h2>
+  <div class="kpis" id="kpis"></div>
+  <div id="byService"></div>
+  <details id="failWrap"><summary>失败用例明细</summary><div id="fails"></div></details>
+  <div class="links" id="links"></div>
+</div>
+
+<div class="card">
+  <h2><i></i>历史运行</h2>
+  <div id="history"><div class="empty">暂无运行记录</div></div>
+</div>
+</div>
+
+<script>
+const STAGES=[["parse","需求解析"],["generate","生成用例"],["execute","执行用例"],["report","测试报告"]];
+let runId=null, jobId=null, timer=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function renderSteps(stages={}){
+  $("steps").innerHTML=STAGES.map(([k,t],i)=>{
+    const st=stages[k]?.status||"", label={running:"进行中",ok:"完成",failed:"失败"}[st]||"待运行";
+    return `<div class="step ${st}"><div class="n">STEP ${i+1}</div><div class="t">${t}</div><div class="s">${label}</div></div>`;
+  }).join("");
+}
+function setMsg(text,cls=""){$("msg").textContent=text;$("msg").className="msg "+cls;}
+function fmtSize(n){return n>1024*1024?(n/1048576).toFixed(2)+" MB":(n/1024).toFixed(1)+" KB";}
+
+function pickFile(f){
+  if(!f)return;
+  const ext=f.name.split(".").pop().toLowerCase();
+  if(!["md","markdown","txt","docx"].includes(ext)){setMsg("仅支持 .md / .markdown / .txt / .docx","err");return;}
+  if(f.size>20*1024*1024){setMsg("文件超过 20MB","err");return;}
+  const reader=new FileReader();
+  reader.onload=async()=>{
+    const b64=reader.result.split(",")[1];
+    setMsg("上传中…");
+    try{
+      const r=await fetch("/api/upload",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({filename:f.name,content_b64:b64})});
+      const d=await r.json();
+      if(!r.ok)throw new Error(d.error||"上传失败");
+      runId=d.run_id;
+      $("fname").textContent=f.name+"  ("+fmtSize(d.size)+")";
+      $("filebar").classList.add("show");
+      $("run").disabled=false;
+      setMsg("上传成功，可以开始流水线","ok");
+    }catch(e){setMsg(e.message,"err");}
+  };
+  reader.readAsDataURL(f);
+}
+
+$("drop").onclick=()=>$("file").click();
+$("file").onchange=e=>pickFile(e.target.files[0]);
+$("drop").ondragover=e=>{e.preventDefault();$("drop").classList.add("over");};
+$("drop").ondragleave=()=>$("drop").classList.remove("over");
+$("drop").ondrop=e=>{e.preventDefault();$("drop").classList.remove("over");pickFile(e.dataTransfer.files[0]);};
+$("clear").onclick=()=>{runId=null;$("filebar").classList.remove("show");$("run").disabled=true;setMsg("");};
+$("run").onclick=async()=>{
+  $("run").disabled=true;$("reportCard").style.display="none";$("logWrap").style.display="none";
+  renderSteps({});setMsg("启动流水线…");
+  try{
+    const r=await fetch("/api/pipeline",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({run_id:runId,provider:$("provider").value,workers:+$("workers").value})});
+    const d=await r.json();
+    if(!r.ok)throw new Error(d.error||"启动失败");
+    jobId=d.job_id;poll();
+  }catch(e){setMsg(e.message,"err");$("run").disabled=false;}
+};
+
+function poll(){
+  clearTimeout(timer);
+  fetch("/api/jobs/"+jobId).then(r=>r.json()).then(({job})=>{
+    renderSteps(job.stages);
+    const active=STAGES.find(([k])=>job.stages[k]?.status==="running");
+    setMsg({queued:"排队中…",running:"正在执行："+(active?active[1]:"…"),
+      succeeded:"流水线完成",failed:"流水线失败"}[job.status]+(job.error?" — "+job.error:""),
+      job.status==="failed"?"err":job.status==="succeeded"?"ok":"");
+    const logs=STAGES.map(([k,t])=>job.stages[k]?.log?`===== ${t} =====\n${job.stages[k].log}`:"").filter(Boolean).join("\n\n");
+    if(logs){$("logWrap").style.display="block";$("log").textContent=logs;}
+    if(job.status==="running"||job.status==="queued")timer=setTimeout(poll,1200);
+    else{$("run").disabled=false;if(job.summary)showReport(job.summary);loadHistory();}
+  }).catch(()=>{timer=setTimeout(poll,2000);});
+}
+
+function showReport(s){
+  $("reportCard").style.display="block";
+  $("kpis").innerHTML=[
+    ["用例总数",s.total,"acc"],["通过",s.passed,"ok"],["失败",s.failed,"bad"],["通过率",s.pass_rate+"%","acc"]
+  ].map(([l,v,c])=>`<div class="kpi ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  const svc=Object.entries(s.by_service||{});
+  $("byService").innerHTML=svc.length?`<table><tr><th>服务</th><th>通过 / 总数</th><th>通过率</th></tr>`+
+    svc.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${v.passed}/${v.total}</td><td>`+
+      `<span class="badge ${v.passed/v.total>=0.8?'ok':'bad'}">${Math.round(v.passed/v.total*100)}%</span></td></tr>`).join("")+
+    `</table>`:"";
+  $("fails").innerHTML=s.failures?.length?`<table><tr><th>用例</th><th>服务</th><th>实际</th><th>期望</th></tr>`+
+    s.failures.map(f=>`<tr><td>${esc(f.case_id)}</td><td>${esc(f.service)}</td><td>${esc(f.status)}</td>`+
+      `<td>${esc(f.expected?.status_class||JSON.stringify(f.expected?.status_codes))}</td></tr>`).join("")+`</table>`
+    :`<div class="empty">无失败用例</div>`;
+  $("links").innerHTML=`<a href="${s.report_url}" target="_blank">完整 HTML 报告 ↗</a>`+
+    `<a href="${s.results_url}" target="_blank">results.json</a>`+
+    `<a href="${s.testcases_url}" target="_blank">testcases.json</a>`;
+}
+
+function loadHistory(){
+  fetch("/api/runs").then(r=>r.json()).then(({runs})=>{
+    if(!runs.length){$("history").innerHTML='<div class="empty">暂无运行记录</div>';return;}
+    $("history").innerHTML=`<table><tr><th>运行 ID</th><th>需求文档</th><th>时间</th><th>通过率</th><th>报告</th></tr>`+
+      runs.map(r=>`<tr><td>${esc(r.run_id)}</td><td>${esc(r.filename)}</td><td>${esc(r.created_at)}</td>`+
+        `<td>${r.summary?r.summary.pass_rate+"%":"—"}</td>`+
+        `<td>${r.summary?`<a href="${r.summary.report_url}" target="_blank" style="color:var(--acc)">查看 ↗</a>`:"—"}</td></tr>`).join("")+`</table>`;
+  }).catch(()=>{});
+}
+
+renderSteps();loadHistory();
+</script>
+</body>
+</html>

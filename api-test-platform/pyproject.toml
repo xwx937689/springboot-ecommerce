@@ -5,12 +5,12 @@ build-backend = "setuptools.build_meta"
 # flat-layout 下有多个顶层目录（analyzer/executor/generator/parser + 非包目录），
 # 不显式声明时 setuptools 自动发现会报 "Multiple top-level packages" 秒败（CI 首跑实证）
 [tool.setuptools.packages.find]
-include = ["agent*", "analyzer*", "chaos*", "executor*", "generator*", "parser*", "perf*", "requirements*"]
+include = ["agent*", "analyzer*", "chaos*", "executor*", "generator*", "parser*", "perf*", "requirements*", "web*"]
 
 [project]
 name = "api-test-platform"
-version = "0.5.0"
-description = "Enterprise-grade AI-powered API automation testing platform (Phase 0-20: requirements quality loop + production-grade lightweight agent harness + live-LLM eval baseline + full-queue grounding)"
+version = "0.6.0"
+description = "Enterprise-grade AI-powered API automation testing platform (Phase 0-21: requirements quality loop + production-grade lightweight agent harness + live-LLM eval baseline + web UI one-click pipeline)"
 requires-python = ">=3.10"
 dependencies = [
     "httpx>=0.27",
