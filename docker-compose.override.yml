@@ -33,6 +33,14 @@
 #   curl.exe http://localhost:8088/v3/api-docs | Out-File -Encoding utf8 openapi-contracts/recommendation-service.json
 #   curl.exe http://localhost:8089/v3/api-docs | Out-File -Encoding utf8 openapi-contracts/catalog-stream-service.json
 #   curl.exe http://localhost:8090/v3/api-docs | Out-File -Encoding utf8 openapi-contracts/seller-service.json
+#
+# ---------------------------------------------------------------------------
+# 低内存宿主机适配（Phase 23）：7.88GB 环境下 10+ 个 Spring Boot JVM + 中间件
+# 无堆上限同时启动会打爆内存，连 docker CLI 都 OOM（cannot allocate memory）。
+# 统一限制 JVM 堆 + 元空间，保证端到端实弹可稳定拉起。
+# ---------------------------------------------------------------------------
+x-jvm-env: &jvm_env
+  JAVA_TOOL_OPTIONS: "-Xmx256m -XX:MaxMetaspaceSize=128m"
 
 services:
   frontend:
@@ -46,6 +54,9 @@ services:
   # ---------------------------------------------------------------------------
   config-server:
     restart: unless-stopped
+    environment: *jvm_env
+  api-gateway:
+    environment: *jvm_env
   postgres:
     restart: unless-stopped
   redis:
@@ -67,37 +78,48 @@ services:
   # 卡住所有依赖它的业务服务。这里强制先等 config-server healthy。
   # ---------------------------------------------------------------------------
   discovery-server:
+    environment: *jvm_env
     depends_on:
       config-server:
         condition: service_healthy
 
   user-service:
+    environment: *jvm_env
     ports:
       - "8081:8081"
   product-service:
+    environment: *jvm_env
     ports:
       - "8082:8082"
   cart-service:
+    environment: *jvm_env
     ports:
       - "8083:8083"
   inventory-service:
+    environment: *jvm_env
     ports:
       - "8084:8084"
   payment-service:
+    environment: *jvm_env
     ports:
       - "8085:8085"
   order-service:
+    environment: *jvm_env
     ports:
       - "8086:8086"
   notification-service:
+    environment: *jvm_env
     ports:
       - "8087:8087"
   recommendation-service:
+    environment: *jvm_env
     ports:
       - "8088:8088"
   catalog-stream-service:
+    environment: *jvm_env
     ports:
       - "8089:8089"
   seller-service:
+    environment: *jvm_env
     ports:
       - "8090:8090"
